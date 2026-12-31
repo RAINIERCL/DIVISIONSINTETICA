@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>División Sintética · Regla de Ruffini</title>
+<style>
+  :root {
+    --bg:#eef3ff; --card:#fff; --st:#f4f7ff; --tx:#1b2540; --mut:#5c6a8d;
+    --ac:#6d4aff; --ac2:#ff4fa3; --ok:#059669; --bad:#e11d48; --bd:#d5dff5;
+    --pill:#e7eeff; --sh:0 10px 26px rgba(45,62,120,.10);
+  }
+  @media (prefers-color-scheme:dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#121528; --card:#1b203b; --st:#242a4d; --tx:#f0f4ff; --mut:#9eaad4;
+      --ac:#8f75ff; --ac2:#ff6fb5; --ok:#34d399; --bad:#fb7185; --bd:#333c69;
+      --pill:#2b325c; --sh:0 12px 30px rgba(0,0,0,.35);
+    }
+  }
+  [data-theme="dark"] {
+    --bg:#121528; --card:#1b203b; --st:#242a4d; --tx:#f0f4ff; --mut:#9eaad4;
+    --ac:#8f75ff; --ac2:#ff6fb5; --ok:#34d399; --bad:#fb7185; --bd:#333c69;
+    --pill:#2b325c; --sh:0 12px 30px rgba(0,0,0,.35);
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at top right,rgba(109,74,255,.12),transparent 42%),var(--bg);
+    color:var(--tx);
+  }
+  .wrap { max-width:960px; margin:0 auto; padding:12px; }
+  .card {
+    background:var(--card); border:1.5px solid var(--bd); border-radius:18px;
+    padding:12px; box-shadow:var(--sh); margin-bottom:12px;
+  }
+
+  /* Encabezado y Pestañas */
+  .top-header {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:8px; margin-bottom:8px;
+  }
+  .brand-title {
+    font-weight:900; font-size:1.1rem; display:flex; align-items:center;
+    gap:8px; color:var(--ac); flex-wrap:wrap;
+  }
+  .badge {
+    font-size:.73rem; background:var(--pill); color:var(--ac);
+    padding:3px 9px; border-radius:999px; font-weight:800;
+  }
+  .nav-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+  .tab-btn {
+    border:1.5px solid var(--bd); background:var(--st); color:var(--tx);
+    padding:7px 11px; border-radius:12px; font:inherit; font-weight:800;
+    font-size:.82rem; cursor:pointer; transition:.15s;
+  }
+  .tab-btn.active {
+    background:linear-gradient(135deg,var(--ac),#5132e6); color:#fff;
+    border-color:transparent; box-shadow:0 4px 12px rgba(109,74,255,.28);
+  }
+
+  /* Botón estilo YouTube */
+  .yt-tutorial-btn {
+    font:inherit; font-weight:800; font-size:.82rem; padding:7px 11px;
+    background:linear-gradient(135deg,#ff0000,#cc0000); color:#fff;
+    border:1.5px solid rgba(255,255,255,.35); border-radius:11px;
+    text-decoration:none; display:inline-flex; align-items:center; gap:6px;
+    box-shadow:0 3px 10px rgba(204,0,0,.25); white-space:nowrap;
+    transition:transform .14s, filter .14s;
+  }
+  .yt-tutorial-btn:hover { filter:brightness(1.08); transform:translateY(-1px); }
+
+  /* Controles del polinomio */
+  .ctrl-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; }
+  .poly-editor {
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+    background:var(--st); border:1.5px solid var(--bd); border-radius:14px;
+    padding:8px 10px; margin-top:8px;
+  }
+  .term-box { display:inline-flex; align-items:center; gap:3px; font-weight:900; font-size:.95rem; }
+  .coeff-inp {
+    width:58px; height:34px; text-align:center; font:inherit; font-weight:900;
+    font-size:.88rem; border:1.5px solid var(--bd); border-radius:9px;
+    background:var(--card); color:var(--tx);
+  }
+  .coeff-inp:focus { outline:none; border-color:var(--ac); box-shadow:0 0 0 3px rgba(109,74,255,.2); }
+
+  .btn {
+    border:1.5px solid var(--bd); background:var(--card); color:var(--tx);
+    padding:7px 11px; border-radius:11px; font:inherit; font-weight:800;
+    font-size:.82rem; cursor:pointer; transition:.14s;
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .btn:hover:not(:disabled) { transform:translateY(-1px); border-color:var(--ac); }
+  .btn:disabled { opacity:.48; cursor:not-allowed; }
+  .btn.pri { background:linear-gradient(135deg,var(--ac),#5132e6); color:#fff; border-color:transparent; }
+  .btn.pink { background:linear-gradient(135deg,var(--ac2),#e11d48); color:#fff; border-color:transparent; }
+  .btn.ok { background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-color:transparent; }
+  select.sel {
+    border:1.5px solid var(--bd); background:var(--st); color:var(--tx);
+    padding:7px 9px; border-radius:11px; font:inherit; font-weight:800; font-size:.82rem;
+  }
+
+  /* Barra compacta de factorización acumulada */
+  .factor-bar {
+    background:var(--st); border:1.5px solid var(--bd); border-radius:14px;
+    padding:8px 12px; margin-bottom:10px; display:flex; align-items:center;
+    justify-content:space-between; flex-wrap:wrap; gap:8px;
+  }
+  .factor-box {
+    background:var(--card); border:1.5px dashed var(--ac); border-radius:10px;
+    padding:5px 10px; font-weight:900; font-size:.92rem; color:var(--ac);
+  }
+
+  /* Tarjetas de cada etapa de división */
+  .stages-col { display:flex; flex-direction:column; gap:12px; }
+  .stage-card {
+    background:var(--card); border:2px solid var(--bd); border-radius:18px;
+    padding:12px; box-shadow:var(--sh); transition:border-color .2s;
+  }
+  .stage-card.active-stage { border-color:var(--ac); }
+  .stage-card.done-stage { border-color:var(--ok); }
+  .stage-hdr {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:6px; margin-bottom:8px; padding-bottom:6px;
+    border-bottom:1px solid var(--bd);
+  }
+  .stage-title { font-weight:900; font-size:.92rem; display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+  .step-pill {
+    font-size:.76rem; font-weight:900; padding:4px 10px; border-radius:999px;
+    background:var(--pill); color:var(--ac);
+  }
+  .step-pill.ok { background:rgba(5,150,105,.15); color:var(--ok); }
+  .step-pill.bad { background:rgba(225,29,72,.15); color:var(--bad); }
+
+  /* Tabla / Galera de Ruffini */
+  .galera-scroll { overflow-x:auto; padding:6px 2px; display:flex; justify-content:center; }
+  .galera-wrap-rel { position:relative; display:inline-block; }
+  .galera-grid {
+    display:inline-grid; gap:6px; align-items:center; padding:12px 14px;
+    background:var(--st); border-radius:14px; border:1.5px solid var(--bd);
+    position:relative; z-index:1;
+  }
+  .galera-arrows-svg {
+    position:absolute; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:6; overflow:visible;
+  }
+  .arrow-draw { stroke-dasharray:320; stroke-dashoffset:320; animation:drawArrow .55s ease-out forwards; }
+  @keyframes drawArrow { to { stroke-dashoffset:0; } }
+
+  .g-hdr { text-align:center; font-size:.72rem; font-weight:900; color:var(--mut); padding-bottom:2px; }
+  .g-cell {
+    width:58px; height:52px; border-radius:11px; display:flex; align-items:center;
+    justify-content:center; font-weight:900; font-size:1.02rem; position:relative;
+    transition:transform .15s, background-color .15s, border-color .15s; justify-self:center;
+  }
+  @media (max-width:520px) { .g-cell { width:50px; height:48px; font-size:.92rem; } }
+
+  /* Celda del divisor r */
+  .g-divisor { background:var(--card); border:2.5px dashed var(--ac2); color:var(--ac2); font-size:1.08rem; }
+  .g-divisor.filled { border-style:solid; background:linear-gradient(135deg,#ff4fa3,#e11d48); color:#fff; box-shadow:0 4px 10px rgba(225,29,72,.25); }
+  .g-divisor.drop-target { transform:scale(1.06); background:rgba(255,79,163,.16); box-shadow:0 0 0 3px rgba(255,79,163,.32); cursor:pointer; }
+  .g-src-highlight { box-shadow:0 0 0 3.5px rgba(255,79,163,.55) !important; transform:scale(1.05); }
+  .g-sum-highlight { box-shadow:0 0 0 3.5px rgba(5,150,105,.55) !important; transform:scale(1.05); }
+
+  /* Líneas del trazado tipo pizarrón */
+  .g-vbar { width:3px; height:100%; background:var(--tx); opacity:.5; border-radius:2px; justify-self:center; }
+  .g-hbar { grid-column:2 / -1; height:3px; background:var(--tx); opacity:.5; border-radius:2px; }
+
+  /* Celdas superiores, intermedias e inferiores */
+  .g-top { background:var(--card); border:1.5px solid var(--bd); }
+  .g-top.draggable-src {
+    border:2px dashed var(--ac); cursor:grab;
+    box-shadow:0 0 0 3px rgba(109,74,255,.22); animation:pulseGlow 1.5s infinite;
+  }
+  .g-mid { background:rgba(109,74,255,.04); border:1.5px dashed var(--bd); color:var(--mut); }
+  .g-mid.filled { background:rgba(255,79,163,.13); border:2px solid var(--ac2); color:var(--ac2); }
+  .g-mid.drop-target {
+    border:2.5px dashed var(--ac2); background:rgba(255,79,163,.16);
+    transform:scale(1.06); box-shadow:0 0 0 3px rgba(255,79,163,.3); cursor:pointer;
+  }
+  .g-bot { background:var(--card); border:1.5px solid var(--bd); }
+  .g-bot.filled { background:rgba(5,150,105,.12); border:2px solid var(--ok); color:var(--ok); }
+  .g-bot.drop-target {
+    border:2.5px dashed var(--ok); background:rgba(5,150,105,.14);
+    transform:scale(1.06); box-shadow:0 0 0 3px rgba(5,150,105,.3); cursor:pointer;
+  }
+  .g-bot.remainder-box { border-left:3.5px solid var(--tx); }
+  .g-bot.remainder-zero { background:rgba(5,150,105,.18); border-color:var(--ok); color:var(--ok); }
+  .g-bot.remainder-nonzero { background:rgba(225,29,72,.16); border-color:var(--bad); color:var(--bad); }
+
+  @keyframes pulseGlow {
+    0%,100% { box-shadow:0 0 0 2px rgba(109,74,255,.18); }
+    50% { box-shadow:0 0 0 5px rgba(109,74,255,.35); }
+  }
+
+  /* Fracción apilada limpia */
+  .frac-stack { display:inline-flex; flex-direction:column; align-items:center; line-height:1; font-size:.82em; vertical-align:middle; }
+  .frac-stack .f-num { border-bottom:1.5px solid currentColor; padding:0 3px 1px; }
+  .frac-stack .f-den { padding:1px 3px 0; }
+
+  /* Banco integrado de divisores candidatos en cada caja */
+  .stage-divisors-dock {
+    margin-top:10px; background:rgba(255,79,163,.06); border:1.5px dashed var(--ac2);
+    border-radius:13px; padding:9px 11px;
+  }
+  .dock-header {
+    display:flex; justify-content:space-between; align-items:center;
+    flex-wrap:wrap; gap:4px; margin-bottom:7px; font-size:.8rem; font-weight:800; color:var(--ac2);
+  }
+  .dock-chips { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+
+  /* Máquina Multiplicadora y Suma Interactiva */
+  .action-dock {
+    margin-top:10px; background:var(--st); border:1.5px solid var(--bd);
+    border-radius:13px; padding:9px 11px; display:flex; flex-wrap:wrap;
+    align-items:center; justify-content:space-between; gap:8px;
+  }
+  .action-dock.sum-dock { border-color:var(--ok); background:rgba(5,150,105,.07); }
+  .calc-formula {
+    display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;
+    font-weight:900; font-size:.94rem;
+  }
+  .num-pill {
+    padding:4px 9px; border-radius:9px; background:var(--card);
+    border:1.5px solid var(--bd); font-weight:900;
+  }
+  .num-pill.pink { border-color:var(--ac2); color:var(--ac2); }
+  .num-pill.green { border-color:var(--ok); color:var(--ok); }
+
+  .stepper-box {
+    display:inline-flex; align-items:center; gap:3px; background:var(--card);
+    border:2px solid var(--ac); border-radius:11px; padding:2px 4px;
+  }
+  .stepper-box.green-box { border-color:var(--ok); }
+  .step-adj-btn {
+    width:30px; height:30px; border:none; border-radius:8px;
+    background:var(--pill); color:var(--ac); font-weight:900; font-size:1.05rem;
+    cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+  }
+  .stepper-box.green-box .step-adj-btn { background:rgba(5,150,105,.15); color:var(--ok); }
+  .step-adj-btn:active { transform:scale(.93); }
+  .calc-ans-inp {
+    width:68px; height:34px; text-align:center; font:inherit; font-weight:900;
+    font-size:.94rem; border:none; background:transparent; color:var(--tx);
+  }
+  .calc-ans-inp:focus { outline:none; }
+
+  /* Ficha arrastrable */
+  .drag-chip {
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:46px; height:38px; padding:0 11px; border-radius:11px;
+    font-weight:900; font-size:.94rem; cursor:grab; user-select:none; touch-action:none;
+    border:2px solid var(--ac); background:var(--card); color:var(--tx);
+    box-shadow:0 3px 8px rgba(0,0,0,.08); transition:transform .12s;
+  }
+  .drag-chip:hover { transform:translateY(-2px); }
+  .drag-chip.prod-chip {
+    background:linear-gradient(135deg,#ff8a00,#ff4fa3); color:#fff;
+    border-color:transparent; animation:pulseGlow 1.4s infinite;
+  }
+  .drag-chip.used-bad { opacity:.42; text-decoration:line-through; border-color:var(--bad); color:var(--bad); }
+
+  /* Clon flotante durante arrastre táctil / mouse */
+  .drag-ghost {
+    position:fixed; z-index:9999; pointer-events:none; transform:translate(-50%,-50%) scale(1.12);
+    min-width:48px; height:40px; padding:0 12px; border-radius:12px;
+    background:linear-gradient(135deg,var(--ac2),var(--ac)); color:#fff;
+    font-weight:900; font-size:1rem; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 12px 24px rgba(0,0,0,.28);
+  }
+
+  /* Conocimientos Previos, Trucos y Retos */
+  .prev-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:780px) { .prev-grid { grid-template-columns:1fr; } }
+  .side-box { background:var(--st); border:1.5px solid var(--bd); border-radius:14px; padding:10px; }
+  .side-box h3 { margin:0 0 6px; font-size:.88rem; color:var(--ac); }
+  .chips-wrap { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .eval-line {
+    background:var(--card); border:1.5px solid var(--bd); border-radius:10px;
+    padding:8px 10px; margin-top:8px; font-weight:800; font-size:.86rem;
+  }
+  .tricks-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px; margin-top:8px; }
+  .trick-card {
+    background:var(--card); border:1.5px solid var(--bd); border-left:4px solid var(--ac);
+    border-radius:11px; padding:8px 10px; font-size:.8rem; line-height:1.4;
+  }
+  .trick-card b.tr-head { display:block; color:var(--ac); font-size:.83rem; margin-bottom:2px; }
+
+  .reto-banner {
+    background:linear-gradient(120deg,rgba(109,74,255,.12),rgba(255,79,163,.12));
+    border:2px solid var(--ac); border-radius:15px; padding:10px 12px; margin-bottom:10px;
+  }
+  .reto-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+  .lvl-btns { display:flex; gap:5px; flex-wrap:wrap; }
+  .lvl-btn {
+    padding:5px 9px; border-radius:9px; border:1.5px solid var(--bd);
+    background:var(--card); color:var(--tx); font-weight:800; font-size:.78rem; cursor:pointer;
+  }
+  .lvl-btn.active { background:var(--ac2); color:#fff; border-color:transparent; }
+
+  .status-banner {
+    margin-top:8px; padding:8px 11px; border-radius:11px; font-weight:800;
+    font-size:.84rem; background:var(--st); border:1.5px solid var(--bd);
+  }
+  .status-banner.ok { background:rgba(5,150,105,.12); border-color:var(--ok); color:var(--ok); }
+  .status-banner.bad { background:rgba(225,29,72,.12); border-color:var(--bad); color:var(--bad); }
+
+  /* Tarjeta final de Soluciones y Factorización */
+  .final-solutions-card {
+    margin-top:16px;
+    background:linear-gradient(135deg,#059669 0%,#10b981 48%,#6d4aff 100%);
+    color:#fff;
+    border:3px solid #6ee7b7;
+    border-radius:20px;
+    padding:18px;
+    box-shadow:0 16px 36px rgba(5,150,105,.32);
+    animation:popCelebrate .45s cubic-bezier(.22,1,.36,1);
+    position:relative;
+    overflow:hidden;
+  }
+  @keyframes popCelebrate {
+    0% { opacity:0; transform:translateY(16px) scale(.96); }
+    100% { opacity:1; transform:translateY(0) scale(1); }
+  }
+  .final-sol-banner {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px; padding-bottom:12px;
+    border-bottom:1.5px solid rgba(255,255,255,.28);
+  }
+  .final-sol-badge {
+    background:#fff; color:#059669; font-weight:900; font-size:.82rem;
+    padding:5px 12px; border-radius:999px; box-shadow:0 4px 10px rgba(0,0,0,.15);
+  }
+  .final-eq-summary {
+    margin-top:12px; background:rgba(255,255,255,.16);
+    border:1.5px solid rgba(255,255,255,.32); border-radius:14px;
+    padding:10px 14px; font-size:.98rem; line-height:1.65;
+  }
+  .final-sol-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(165px, 1fr)); gap:10px; margin-top:14px; }
+  .sol-root-pill {
+    background:var(--card); border:2.5px solid #34d399; border-radius:15px;
+    padding:12px 10px; text-align:center; font-weight:900; font-size:1.32rem;
+    color:var(--ok); box-shadow:0 8px 18px rgba(0,0,0,.16);
+  }
+  .sol-root-pill small {
+    display:block; font-size:.78rem; color:var(--mut); font-weight:800;
+    margin-bottom:4px; padding-bottom:4px; border-bottom:1px dashed var(--bd);
+  }
+  .confetti-piece {
+    position:fixed; top:-16px; width:10px; height:14px; border-radius:3px;
+    z-index:9998; pointer-events:none; animation:confettiFall 2.4s ease-in forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform:translateY(0) rotate(0deg); opacity:1; }
+    100% { transform:translateY(105vh) rotate(720deg); opacity:0; }
+  }
+
+  /* Tutor Flotante de Ayuda Progresiva */
+  .tutor-fab {
+    position:fixed; right:16px; bottom:16px; z-index:900;
+    background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff;
+    border:2px solid rgba(255,255,255,.45); border-radius:999px;
+    padding:10px 15px; font:inherit; font-weight:900; font-size:.86rem;
+    cursor:pointer; box-shadow:0 8px 22px rgba(234,88,12,.38);
+    display:inline-flex; align-items:center; gap:7px; transition:transform .16s;
+  }
+  .tutor-fab:hover { transform:translateY(-2px) scale(1.03); }
+  .tutor-fab.pulse-attention { animation:tutorBounce 1.2s infinite; }
+  @keyframes tutorBounce {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.07); box-shadow:0 0 0 8px rgba(245,158,11,.28); }
+  }
+  .tutor-panel {
+    position:fixed; right:16px; bottom:68px; z-index:950;
+    width:min(380px, calc(100vw - 32px)); background:var(--card);
+    border:2.5px solid #f59e0b; border-radius:18px; padding:13px;
+    box-shadow:0 16px 38px rgba(0,0,0,.28); display:none;
+  }
+  .tutor-panel.open { display:block; animation:slideUpTutor .2s ease-out; }
+  @keyframes slideUpTutor {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .tutor-hdr {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:7px; padding-bottom:6px; border-bottom:1.5px solid var(--bd);
+  }
+  .tutor-body { font-size:.84rem; line-height:1.45; color:var(--tx); }
+  .tutor-hint-box {
+    background:rgba(245,158,11,.12); border-left:4px solid #f59e0b;
+    border-radius:10px; padding:8px 10px; margin:7px 0; font-weight:700;
+  }
+  .tutor-actions {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:9px; gap:6px; flex-wrap:wrap;
+  }
+
+  /* Modal emergente limpio para graficar P(x) y sus raíces sin quitar espacio */
+  .graph-modal-overlay {
+    position:fixed; inset:0; z-index:1100;
+    background:rgba(15,23,42,.68); backdrop-filter:blur(4px);
+    display:none; align-items:center; justify-content:center; padding:14px;
+  }
+  .graph-modal-overlay.open { display:flex; animation:fadeInModal .2s ease-out; }
+  @keyframes fadeInModal { from { opacity:0; } to { opacity:1; } }
+  .graph-modal-box {
+    width:min(760px, 100%); background:var(--card); border:2px solid var(--ac);
+    border-radius:20px; padding:14px; box-shadow:0 20px 50px rgba(0,0,0,.4);
+  }
+  .graph-canvas-wrap {
+    width:100%; height:340px; border-radius:14px; overflow:hidden;
+    border:1.5px solid var(--bd); background:var(--st); margin-top:8px;
+  }
+  @media (max-width:540px) { .graph-canvas-wrap { height:270px; } }
+  #polyGraphCanvas { display:block; width:100%; height:100%; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ENCABEZADO Y NAVEGACIÓN -->
+  <header class="card">
+    <div class="top-header">
+      <div class="brand-title">
+        <span>🧮 División Sintética · Regla de Ruffini</span>
+        <span class="badge">3.º de Secundaria · Fracciones</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <a href="https://youtu.be/NzOtOArbom4" target="_blank" rel="noopener noreferrer" class="yt-tutorial-btn" title="Ver videotutorial de cómo usar la aplicación en YouTube">
+          <svg viewBox="0 0 24 17" width="18" height="13" aria-hidden="true"><rect width="24" height="17" rx="4.2" fill="#FFFFFF"/><polygon points="9.5,4.2 9.5,12.8 16.5,8.5" fill="#FF0000"/></svg>
+          <span>Tutorial de la app</span>
+        </a>
+        <button class="btn" id="btnSound" title="Activar/silenciar sonidos">🔊 Sonido</button>
+        <button class="btn" id="btnTheme" title="Cambiar tema claro/oscuro">🌓 Tema</button>
+      </div>
+    </div>
+    <nav class="nav-tabs" id="navTabs">
+      <button class="tab-btn" data-tab="prev">📚 Conocimientos previos</button>
+      <button class="tab-btn active" data-tab="demo">📖 Demostración guiada</button>
+      <button class="tab-btn" data-tab="practica">🧩 Práctica interactiva</button>
+      <button class="tab-btn" data-tab="reto">🏆 Modo Reto</button>
+    </nav>
+  </header>
+
+  <!-- PANEL DE POLINOMIO (Para Demostración y Práctica) -->
+  <section class="card" id="topCtrlCard">
+    <div class="ctrl-row">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <label for="degSel" style="font-weight:800;font-size:.84rem">Grado del polinomio:</label>
+        <select id="degSel" class="sel">
+          <option value="2">Grado 2 (Cuadrático)</option>
+          <option value="3" selected>Grado 3 (Cúbico)</option>
+          <option value="4">Grado 4 (Cuártico)</option>
+          <option value="5">Grado 5 (Quíntico)</option>
+        </select>
+        <button class="btn" id="btnRandomEx">🎲 Ejemplo aleatorio</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">
+        <button class="btn pri" id="btnApplyPoly">✔ Aplicar polinomio</button>
+        <button class="btn" id="btnResetAll">↺ Reiniciar etapas</button>
+      </div>
+    </div>
+    <div class="poly-editor" id="polyEditor"></div>
+  </section>
+
+  <!-- VISTA 1: CONOCIMIENTOS PREVIOS -->
+  <section class="card" id="prevView" style="display:none">
+    <div class="prev-grid">
+      <div class="side-box" style="margin:0">
+        <h3><span>1. ¿De dónde salen los números candidatos?</span></h3>
+        <p style="font-size:.83rem;color:var(--mut);margin:4px 0 8px">
+          Elige un polinomio de ejemplo. Mira su <b style="color:#d97706">primer número</b> y su <b style="color:var(--ok)">último número</b>: los candidatos se forman dividiendo los divisores del <b>último</b> entre los del <b>primero</b> (con signo <b>+</b> y <b>−</b>).
+        </p>
+        <div class="chips-wrap" id="prevExamplesBar" style="margin-bottom:8px"></div>
+        <div id="prevDivisorsDetail" class="eval-line" style="line-height:1.65"></div>
+      </div>
+      <div class="side-box" style="margin:0">
+        <h3><span>2. ¿Cuál candidato sí sirve? (Sustituye la x)</span></h3>
+        <p style="font-size:.83rem;color:var(--mut);margin:4px 0 8px">
+          Toca un candidato para reemplazar la <b>x</b> por ese número. Si la operación completa da <b>0</b>, ¡ese número divide exacto en Ruffini!
+        </p>
+        <div class="chips-wrap" id="prevTestChips"></div>
+        <div id="prevEvalResult" class="eval-line" style="line-height:1.6">👆 Toca cualquier candidato de arriba para ver cómo se sustituye la <b>x</b> paso a paso.</div>
+      </div>
+    </div>
+
+    <div class="side-box" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0">🎬 Video tutorial y 5 trucos rápidos para encontrar divisores</h3>
+        <a href="https://youtu.be/NzOtOArbom4" target="_blank" rel="noopener noreferrer" class="yt-tutorial-btn" title="Abrir explicación en YouTube en una pestaña nueva">
+          <svg viewBox="0 0 24 17" width="17" height="12" aria-hidden="true"><rect width="24" height="17" rx="4.2" fill="#FFFFFF"/><polygon points="9.5,4.2 9.5,12.8 16.5,8.5" fill="#FF0000"/></svg>
+          <span>Ver explicación en YouTube</span>
+        </a>
+      </div>
+      <p style="font-size:.8rem;color:var(--mut);margin:5px 0 6px">
+        Antes de probar todos los candidatos <b>±p/q</b> uno por uno, aplica estas <b>5 reglas rápidas</b> en clase para ahorrar tiempo:
+      </p>
+      <div class="tricks-grid">
+        <div class="trick-card">
+          <b class="tr-head">1. Truco del r = 1 (Suma = 0)</b>
+          Si al sumar todos los coeficientes del polinomio el resultado es <b>0</b>, entonces <b>r = 1</b> es raíz segura de inmediato.
+        </div>
+        <div class="trick-card">
+          <b class="tr-head">2. Truco del r = −1 (Suma alternada)</b>
+          Si la suma de coeficientes en posición par es igual a la de posición impar, entonces <b>r = −1</b> es raíz segura.
+        </div>
+        <div class="trick-card">
+          <b class="tr-head">3. Truco del r = 0 (Sin término ind.)</b>
+          Si el polinomio no tiene término independiente (termina en <b>0</b>), puedes dividir directo entre <b>r = 0</b>.
+        </div>
+        <div class="trick-card">
+          <b class="tr-head">4. Regla de signos (Descartes)</b>
+          Si <b>todos</b> los términos son positivos, descarta los divisores positivos (solo funcionan los negativos). Si van alternados (+, −, +, −), solo funcionan los <b>positivos</b>.
+        </div>
+        <div class="trick-card">
+          <b class="tr-head">5. Fracciones cuando a &gt; 1</b>
+          Cuando el primer coeficiente <b>a &gt; 1</b>, los denominadores posibles de las raíces fraccionarias son exactamente los divisores de <b>a</b>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VISTA 2, 3 Y 4: TRABAJO INTERACTIVO CON RUFFINI -->
+  <div id="mainWorkGrid">
+    <div id="retoBannerContainer"></div>
+
+    <!-- Barra compacta de factorización acumulada -->
+    <div class="factor-bar">
+      <div style="font-weight:800;font-size:.84rem;color:var(--mut)">🧩 Factorización acumulada:</div>
+      <div class="factor-box" id="factorSummaryBox">P(x) = ...</div>
+    </div>
+
+    <!-- Etapas apiladas (una caja independiente por grado) -->
+    <div class="stages-col" id="stagesContainer"></div>
+
+    <!-- Tarjeta final visible de soluciones -->
+    <div id="finalSolutionsContainer"></div>
+  </div>
+</div>
+
+<!-- BOTÓN Y CUADRO FLOTANTE DE TUTOR / AYUDA PROGRESIVA -->
+<button class="tutor-fab" id="tutorFab" title="Abrir pistas y ayuda inteligente">
+  <span>💡 ¿Necesitas una pista?</span>
+</button>
+<aside class="tutor-panel" id="tutorPanel" aria-live="polite">
+  <div class="tutor-hdr">
+    <strong style="color:#d97706;font-size:.92rem">💡 Tutor de Ruffini · Trucos y Pistas</strong>
+    <button class="btn" id="btnCloseTutor" style="padding:3px 8px;font-size:.78rem">✕</button>
+  </div>
+  <div class="tutor-body" id="tutorBody"></div>
+</aside>
+
+<!-- VENTANA EMERGENTE DE GRÁFICA CON INTERSECCIONES MARCADAS -->
+<div class="graph-modal-overlay" id="graphModalOverlay" role="dialog" aria-modal="true" aria-labelledby="graphModalTitle">
+  <div class="graph-modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div>
+        <strong id="graphModalTitle" style="font-size:1.05rem;color:var(--ac)">📈 Gráfica de P(x) e intersecciones con el eje X</strong>
+        <div id="graphModalSubtitle" style="font-size:.84rem;color:var(--mut);margin-top:2px"></div>
+      </div>
+      <button class="btn pink" id="btnCloseGraphModal">✕ Cerrar gráfica</button>
+    </div>
+    <div class="graph-canvas-wrap">
+      <canvas id="polyGraphCanvas"></canvas>
+    </div>
+    <div id="graphRootsLegend" style="margin-top:9px;display:flex;flex-wrap:wrap;gap:7px;align-items:center"></div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   ARITMÉTICA EXACTA EN FRACCIONES RACIONALES { num, den }
+   ========================================================================== */
+const gcd = (a, b) => {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  while (b) { const t = b; b = a % b; a = t; }
+  return a || 1;
+};
+
+function makeFrac(num, den = 1) {
+  if (!den) den = 1;
+  if (den < 0) { num = -num; den = -den; }
+  if (num === 0) return { num: 0, den: 1 };
+  const g = gcd(num, den);
+  return { num: Math.round(num / g), den: Math.round(den / g) };
+}
+
+function parseFrac(raw) {
+  if (raw && typeof raw === "object" && "num" in raw) return makeFrac(raw.num, raw.den);
+  if (typeof raw === "number") {
+    if (!Number.isFinite(raw)) return null;
+    if (Number.isInteger(raw)) return makeFrac(raw, 1);
+    return makeFrac(Math.round(raw * 10000), 10000);
+  }
+  const s = String(raw || "").trim().replace(/\s+/g, "").replace(/−/g, "-");
+  if (!s) return null;
+  if (s.includes("/")) {
+    const parts = s.split("/");
+    if (parts.length !== 2) return null;
+    const n = Number(parts[0]);
+    const d = Number(parts[1]);
+    if (!Number.isInteger(n) || !Number.isInteger(d) || d === 0) return null;
+    return makeFrac(n, d);
+  }
+  if (/^[+-]?\d+$/.test(s)) return makeFrac(parseInt(s, 10), 1);
+  return null;
+}
+
+const fAdd = (a, b) => makeFrac(a.num * b.den + b.num * a.den, a.den * b.den);
+const fSub = (a, b) => makeFrac(a.num * b.den - b.num * a.den, a.den * b.den);
+const fMul = (a, b) => makeFrac(a.num * b.num, a.den * b.den);
+const fNeg = a => makeFrac(-a.num, a.den);
+const fEq = (a, b) => a && b && a.num === b.num && a.den === b.den;
+const fIsZero = a => !a || a.num === 0;
+const fIsOne = a => a && a.num === 1 && a.den === 1;
+const fIsNegOne = a => a && a.num === -1 && a.den === 1;
+const fSign = a => (!a || a.num === 0) ? 0 : (a.num > 0 ? 1 : -1);
+
+function fmtNum(v) {
+  const f = parseFrac(v) || makeFrac(0, 1);
+  if (f.den === 1) return f.num < 0 ? `−${Math.abs(f.num)}` : `${f.num}`;
+  return f.num < 0 ? `−${Math.abs(f.num)}/${f.den}` : `${f.num}/${f.den}`;
+}
+
+function fmtRichNum(v) {
+  const f = parseFrac(v) || makeFrac(0, 1);
+  if (f.den === 1) return f.num < 0 ? `−${Math.abs(f.num)}` : `${f.num}`;
+  const sign = f.num < 0 ? "−" : "";
+  return `${sign}<span class="frac-stack"><span class="f-num">${Math.abs(f.num)}</span><span class="f-den">${f.den}</span></span>`;
+}
+
+function fmtInputStr(v) {
+  const f = parseFrac(v) || makeFrac(0, 1);
+  return f.den === 1 ? `${f.num}` : `${f.num}/${f.den}`;
+}
+
+/* ==========================================================================
+   DATOS Y EJEMPLOS (100% factorizables en raíces racionales exactas)
+   ========================================================================== */
+const PRESETS_BY_DEGREE = {
+  2: [
+    [1, -5, 6],
+    [2, -5, 2],
+    [3, -7, 2],
+    [2, 5, -3],
+    [6, -7, 2]
+  ],
+  3: [
+    [1, -6, 11, -6],
+    [2, -3, -3, 2],
+    [3, -4, -5, 2],
+    [2, 1, -5, 2],
+    [4, -8, 1, 3],
+    [6, -7, -7, 6],
+    [1, 2, -5, -6]
+  ],
+  4: [
+    [1, -2, -7, 8, 12],
+    [2, -5, -4, 13, -6],
+    [3, -4, -14, 12, 8],
+    [4, -4, -7, 4, 3],
+    [2, 3, -8, -3, 2],
+    [1, -4, 6, -4, 1]
+  ],
+  5: [
+    [1, -3, -5, 15, 4, -12],
+    [2, -5, -10, 25, 8, -20],
+    [3, -4, -14, 12, 8, 0],
+    [6, -13, -1, 14, -4, 0],
+    [2, 1, -10, -2, 12, -3]
+  ]
+};
+
+const PREV_SAMPLES = [
+  { label: "x³ − 6x² + 11x − 6", coeffs: [1, -6, 11, -6] },
+  { label: "2x³ − 3x² − 3x + 2", coeffs: [2, -3, -3, 2] },
+  { label: "3x³ − 4x² − 5x + 2", coeffs: [3, -4, -5, 2] },
+  { label: "6x³ − 7x² − 7x + 6", coeffs: [6, -7, -7, 6] }
+];
+
+const RETO_LEVELS = [
+  { id: 1, name: "Nivel 1 · Básico (a = 1)", pool: [[1, -6, 11, -6], [1, -3, -4, 12], [1, 2, -5, -6], [1, -7, 14, -8]] },
+  { id: 2, name: "Nivel 2 · Coef. a > 1", pool: [[2, -3, -3, 2], [3, -4, -5, 2], [2, 5, -1, -6], [2, -7, 7, -2]] },
+  { id: 3, name: "Nivel 3 · Grado 4", pool: [[1, -2, -7, 8, 12], [2, -5, -4, 13, -6], [3, -4, -14, 12, 8], [1, -5, 5, 5, -6]] },
+  { id: 4, name: "Nivel 4 · Experto", pool: [[6, -7, -7, 6], [4, -13, 0, 9], [4, -4, -7, 4, 3], [2, 3, -2, -3, 0]] }
+];
+
+let currentTab = "demo";
+let soundOn = true;
+let themeMode = "auto";
+let baseCoeffs = [1, -6, 11, -6].map(n => makeFrac(n, 1));
+let stages = [];
+let prevSampleIdx = 0;
+let prevExIdx = -1;
+let retoState = { level: 1, solved: 0, streak: 0, poolIdx: 0 };
+let tutorOpen = false;
+let tutorHintLevel = 1;
+let errorCounter = 0;
+let idleTimer = null;
+let rootGiftUsed = false;
+let globalBadDivisors = [];
+
+const $ = id => document.getElementById(id);
+
+/* --- AUDIO SINTÉTICO CON WEB AUDIO API --- */
+let audioCtx = null;
+function playTone(type) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (type === "pop") {
+      osc.type = "sine"; osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    } else if (type === "ok") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.08);
+      osc.frequency.setValueAtTime(783.99, now + 0.16);
+      gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now); osc.stop(now + 0.31);
+    } else if (type === "bad") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.18);
+      gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now); osc.stop(now + 0.21);
+    }
+  } catch (e) {}
+}
+
+/* --- CÁLCULOS ALGEBRAICOS EXACTOS --- */
+function getIntDivisors(n) {
+  n = Math.abs(Math.round(n));
+  if (n === 0) return [1];
+  const res = [];
+  for (let i = 1; i <= n; i++) if (n % i === 0) res.push(i);
+  return res;
+}
+
+function getRationalCandidates(coeffs) {
+  const fracCoeffs = coeffs.map(c => parseFrac(c) || makeFrac(0, 1));
+  const commonDen = fracCoeffs.reduce((acc, f) => (acc * f.den) / gcd(acc, f.den), 1);
+  const intCoeffs = fracCoeffs.map(f => Math.round((f.num * commonDen) / f.den));
+
+  const a0 = intCoeffs[0] || 1;
+  const an = intCoeffs[intCoeffs.length - 1];
+  const map = new Map();
+  if (an === 0) map.set("0/1", makeFrac(0, 1));
+
+  const pDivs = getIntDivisors(an === 0 ? 1 : an);
+  const qDivs = getIntDivisors(a0);
+  pDivs.forEach(p => {
+    qDivs.forEach(q => {
+      const fNegVal = makeFrac(-p, q);
+      const fPosVal = makeFrac(p, q);
+      map.set(`${fNegVal.num}/${fNegVal.den}`, fNegVal);
+      map.set(`${fPosVal.num}/${fPosVal.den}`, fPosVal);
+    });
+  });
+
+  return Array.from(map.values()).sort((a, b) => {
+    const va = a.num / a.den;
+    const vb = b.num / b.den;
+    if (Math.abs(va) !== Math.abs(vb)) return Math.abs(va) - Math.abs(vb);
+    return va - vb;
+  });
+}
+
+function evalPolyExact(coeffs, r) {
+  const fr = parseFrac(r) || makeFrac(0, 1);
+  let acc = makeFrac(0, 1);
+  for (let i = 0; i < coeffs.length; i++) {
+    acc = fAdd(fMul(acc, fr), parseFrac(coeffs[i]) || makeFrac(0, 1));
+  }
+  return acc;
+}
+
+function formatPolyHTML(coeffs) {
+  const deg = coeffs.length - 1;
+  const parts = [];
+  coeffs.forEach((rawC, idx) => {
+    const c = parseFrac(rawC) || makeFrac(0, 1);
+    if (fIsZero(c)) return;
+    const p = deg - idx;
+    const sign = c.num < 0 ? " − " : (parts.length ? " + " : "");
+    const absC = makeFrac(Math.abs(c.num), c.den);
+    let coeffTxt = "";
+    if (p === 0 || !fIsOne(absC)) {
+      coeffTxt = fmtRichNum(absC);
+    }
+    const varTxt = p === 0 ? "" : (p === 1 ? "x" : `x<sup>${p}</sup>`);
+    parts.push(`${sign}${coeffTxt}${varTxt}`);
+  });
+  return parts.length ? parts.join("") : "0";
+}
+
+function formatLinearFactorHTML(r) {
+  const fr = parseFrac(r) || makeFrac(0, 1);
+  if (fIsZero(fr)) return "x";
+  if (fr.num > 0) return `(x − ${fmtRichNum(fr)})`;
+  return `(x + ${fmtRichNum(fNeg(fr))})`;
+}
+
+/* --- GESTIÓN DE ETAPAS DE DIVISIÓN SINTÉTICA --- */
+function createStage(coeffs) {
+  const n = coeffs.length;
+  return {
+    coeffs: coeffs.map(c => parseFrac(c) || makeFrac(0, 1)),
+    degree: n - 1,
+    divisor: null,
+    mid: Array(n).fill(null),
+    bot: Array(n).fill(null),
+    activeCol: 1,
+    phase: "NEED_DIVISOR",
+    pendingProd: null,
+    calcInput: "",
+    sumInput: "",
+    badDivisors: [],
+    status: "active",
+    msg: "Paso 1: Arrastra o toca un candidato a divisor r hacia el recuadro izquierdo."
+  };
+}
+
+function initDivisionProcess(coeffs) {
+  baseCoeffs = coeffs.map(c => parseFrac(c) || makeFrac(0, 1));
+  stages = [createStage(baseCoeffs)];
+  errorCounter = 0;
+  tutorHintLevel = 1;
+  rootGiftUsed = false;
+  globalBadDivisors = [];
+  renderAll();
+}
+
+function currentStage() {
+  return stages[stages.length - 1];
+}
+
+/* --- LÓGICA DEL TUTOR INTELIGENTE (TRUCOS ALGEBRAICOS + 1 RAÍZ REGALADA) --- */
+function analyzeStageAlgebraicTricks(st) {
+  const coeffs = st.coeffs;
+  const tips = [];
+
+  if (fIsZero(coeffs[coeffs.length - 1])) {
+    tips.push("🎯 <b>Truco del r = 0:</b> El término independiente es <b>0</b>, así que <b>r = 0</b> divide exactamente al polinomio de inmediato.");
+  }
+
+  let totalSum = makeFrac(0, 1);
+  coeffs.forEach(c => { totalSum = fAdd(totalSum, c); });
+  if (fIsZero(totalSum)) {
+    tips.push("⚡ <b>Truco del r = 1:</b> ¡La suma de todos los coeficientes es <b>0</b>! Eso garantiza que <b>r = 1</b> es raíz exacta.");
+  }
+
+  let altSum = makeFrac(0, 1);
+  coeffs.forEach((c, idx) => {
+    const power = coeffs.length - 1 - idx;
+    altSum = (power % 2 === 0) ? fAdd(altSum, c) : fSub(altSum, c);
+  });
+  if (fIsZero(altSum)) {
+    tips.push("⚡ <b>Truco del r = −1:</b> La suma alternada de coeficientes es <b>0</b> (los de potencia par suman igual que los de potencia impar). ¡<b>r = −1</b> es raíz segura!");
+  }
+
+  const nonZeroSigns = coeffs.filter(c => !fIsZero(c)).map(c => fSign(c));
+  if (nonZeroSigns.length > 1) {
+    const allSame = nonZeroSigns.every(s => s === nonZeroSigns[0]);
+    const isAlternating = nonZeroSigns.every((s, idx) => idx === 0 || s !== nonZeroSigns[idx - 1]);
+    if (allSame) {
+      tips.push("🧭 <b>Regla de signos (Descartes):</b> Todos los coeficientes tienen el <b>mismo signo</b>. Ningún número positivo puede dar residuo 0; prueba solo divisores <b>negativos (−)</b>.");
+    } else if (isAlternating) {
+      tips.push("🧭 <b>Regla de signos (Descartes):</b> Los signos van <b>alternados</b> (+, −, +, −). Ningún número negativo puede dar residuo 0; prueba solo divisores <b>positivos (+)</b>.");
+    }
+  }
+
+  const a0 = coeffs[0];
+  if (a0.den === 1 && Math.abs(a0.num) > 1) {
+    const qDivs = getIntDivisors(a0.num).filter(d => d > 1);
+    tips.push(`📐 <b>Coeficiente principal a = ${fmtNum(a0)}:</b> Además de los enteros, las raíces fraccionarias tienen denominador <b>${qDivs.join(" o ")}</b> (divisores de ${Math.abs(a0.num)}).`);
+  }
+
+  return tips;
+}
+
+function getTutorGuidance() {
+  if (currentTab === "prev") {
+    return {
+      title: "Teorema del Residuo P(r) = 0",
+      p1: "Evalúa el polinomio sustituyendo x por cada candidato ±p/q. El que dé como resultado 0 es una raíz exacta.",
+      p2: "Aplica los 5 trucos de abajo: revisa primero si la suma de coeficientes es 0 (r = 1) o si los signos van alternados.",
+      p3: "Haz clic en los botones r de la derecha hasta encontrar el que marque P(r) = 0.",
+      canGift: false
+    };
+  }
+  const st = currentStage();
+  if (!st) return { title: "Listo", p1: "¡Excelente trabajo!", p2: "", p3: "", canGift: false };
+
+  if (st.status === "done") {
+    return {
+      title: "¡Factorización completada!",
+      p1: "Ya encontraste todas las raíces racionales y expresaste el polinomio en factores lineales.",
+      p2: "Revisa el cuadro verde inferior para ver cada solución x₁, x₂, x₃… despejada.",
+      p3: "Pulsa 'Ejemplo aleatorio' o sube de nivel en el Modo Reto para seguir practicando.",
+      canGift: false
+    };
+  }
+
+  const cands = getRationalCandidates(st.coeffs).filter(c => !globalBadDivisors.some(b => fEq(b, c)));
+  const validRoots = cands.filter(c => fIsZero(evalPolyExact(st.coeffs, c)));
+  const tricks = analyzeStageAlgebraicTricks(st);
+
+  if (st.phase === "NEED_DIVISOR" || st.status === "bad_remainder") {
+    const p1 = tricks.length
+      ? tricks[0]
+      : "Busca un candidato ±p/q tal que al evaluar el polinomio P(r) el resultado final (residuo) sea 0.";
+    const p2 = tricks.length > 1
+      ? tricks[1]
+      : `Prueba primero con los candidatos enteros más pequeños (${cands.filter(c => c.den === 1).slice(0, 4).map(fmtNum).join(", ") || "±1, ±2"}) antes de pasar a fracciones.`;
+    const p3 = validRoots.length
+      ? `Para este polinomio de grado ${st.degree}, uno de los divisores exactos que deja residuo 0 es <b>r = ${fmtRichNum(validRoots[0])}</b>.`
+      : "Este polinomio no tiene más raíces racionales reales; ya queda irreducible.";
+
+    return {
+      title: "Paso 1 · Trucos para elegir el divisor r",
+      p1,
+      p2,
+      p3,
+      canGift: validRoots.length > 0,
+      giftLabel: rootGiftUsed ? "🎁 Raíz regalada (1/1)" : "🎁 Regalar 1 raíz"
+    };
+  }
+
+  if (st.phase === "NEED_DROP_FIRST") {
+    return {
+      title: "Paso 2 · Bajar el primer coeficiente",
+      p1: `El primer coeficiente (${fmtRichNum(st.coeffs[0])}) siempre baja directo debajo de la línea horizontal sin multiplicarse.`,
+      p2: "Arrástralo o tócalo para colocarlo en la primera casilla del cociente.",
+      p3: `Baja el número ${fmtRichNum(st.coeffs[0])} a la fila inferior.`,
+      canGift: false
+    };
+  }
+
+  const prevBot = st.bot[st.activeCol - 1];
+  const topVal = st.coeffs[st.activeCol];
+
+  if (st.phase === "NEED_MULT_CALC" || st.phase === "NEED_DRAG_PROD") {
+    const prod = fMul(st.divisor, prevBot);
+    return {
+      title: `Paso 3 · Multiplicar en diagonal (Columna ${st.activeCol + 1})`,
+      p1: `Multiplica el divisor r (${fmtRichNum(st.divisor)}) por el último número que bajaste (${fmtRichNum(prevBot)}).`,
+      p2: "Recuerda la ley de los signos: signos iguales dan (+), signos diferentes dan (−). Escribe fracciones como 1/2 o −3/4.",
+      p3: `El resultado exacto es (${fmtRichNum(st.divisor)}) × (${fmtRichNum(prevBot)}) = <b>${fmtRichNum(prod)}</b>.`,
+      canGift: false
+    };
+  }
+
+  const midVal = st.mid[st.activeCol];
+  const sumVal = fAdd(topVal, midVal);
+  return {
+    title: `Paso 4 · Suma vertical (Columna ${st.activeCol + 1})`,
+    p1: `Suma el coeficiente de arriba (${fmtRichNum(topVal)}) con el producto que acabas de colocar (${fmtRichNum(midVal)}).`,
+    p2: "Si ambos tienen el mismo signo se suman y conservan el signo; si tienen signo distinto, se restan y queda el signo del mayor.",
+    p3: `La suma vertical es ${fmtRichNum(topVal)} + (${fmtRichNum(midVal)}) = <b>${fmtRichNum(sumVal)}</b>.`,
+    canGift: false
+  };
+}
+
+function giftOneRootSolution() {
+  if (rootGiftUsed) return;
+  let st = currentStage();
+  if (!st || st.status === "done") return;
+
+  if (st.status === "bad_remainder" || st.phase !== "NEED_DIVISOR") {
+    const badList = [...st.badDivisors];
+    st = createStage(st.coeffs);
+    st.badDivisors = badList;
+    stages[stages.length - 1] = st;
+  }
+
+  const cands = getRationalCandidates(st.coeffs).filter(c => !globalBadDivisors.some(b => fEq(b, c)));
+  const validRoots = cands.filter(c => fIsZero(evalPolyExact(st.coeffs, c)));
+  if (!validRoots.length) return;
+
+  rootGiftUsed = true;
+  selectDivisorForStage(validRoots[0]);
+  const updated = currentStage();
+  updated.msg = `🎁 Raíz regalada (${fmtRichNum(validRoots[0])}) colocada. Ahora continúa tú bajando el primer coeficiente y resolviendo las operaciones.`;
+  tutorHintLevel = 1;
+  renderAll();
+}
+
+function renderTutorPanelVisibility() {
+  const panel = $("tutorPanel");
+  const fab = $("tutorFab");
+  if (tutorOpen) {
+    panel.classList.add("open");
+    fab.classList.remove("pulse-attention");
+    renderTutorContent();
+  } else {
+    panel.classList.remove("open");
+  }
+}
+
+function isEquationCompletelySolved() {
+  const last = currentStage();
+  return Boolean(last && last.status === "done" && last.coeffs.length === 2);
+}
+
+function launchVictoryConfetti() {
+  const colors = ["#fbbf24", "#34d399", "#ff4fa3", "#60a5fa", "#a78bfa", "#f97316"];
+  for (let i = 0; i < 38; i++) {
+    const piece = document.createElement("div");
+    piece.className = "confetti-piece";
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${Math.random() * 0.45}s`;
+    piece.style.width = `${7 + Math.random() * 6}px`;
+    piece.style.height = `${10 + Math.random() * 8}px`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3100);
+  }
+}
+
+function renderFinalSolutionsBox(justCompleted = false) {
+  const box = $("finalSolutionsContainer");
+  const doneStages = stages.filter(s => s.status === "done");
+  const last = currentStage();
+
+  if (!isEquationCompletelySolved()) {
+    box.innerHTML = "";
+    return;
+  }
+
+  const lead = last.bot[0];
+  const leadPrefix = fIsOne(lead) ? "" : (fIsNegOne(lead) ? "−" : fmtRichNum(lead));
+  const factorsStr = doneStages.map(s => formatLinearFactorHTML(s.divisor)).join("");
+  const rootsHtml = doneStages.map((s, idx) => `
+    <div class="sol-root-pill">
+      <small>De ${formatLinearFactorHTML(s.divisor)} = 0</small>
+      x<sub>${idx + 1}</sub> = ${fmtRichNum(s.divisor)}
+    </div>
+  `).join("");
+
+  const nextActionBtn = currentTab === "reto"
+    ? `<button class="btn" id="btnCelebrationNext" style="background:#fff;color:#059669;border:none;font-weight:900">⏭ Siguiente reto</button>`
+    : `<button class="btn" id="btnCelebrationNext" style="background:#fff;color:#059669;border:none;font-weight:900">🎲 Probar otro polinomio</button>`;
+
+  const graphBtn = `<button class="btn" id="btnOpenGraphModal" style="background:#fde047;color:#1e1b4b;border:none;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.2)">📈 Graficar función y raíces</button>`;
+
+  box.innerHTML = `
+    <div class="final-solutions-card" id="celebrationSolutionsCard">
+      <div class="final-sol-banner">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:2rem">🏆</span>
+          <div>
+            <strong style="font-size:1.18rem;display:block">¡Misión cumplida! Soluciones encontradas</strong>
+            <span style="font-size:.85rem;opacity:.95">Al igualar cada factor a cero, obtenemos las raíces exactas:</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="final-sol-badge">✔ Grado ${baseCoeffs.length - 1} resuelto</span>
+          ${graphBtn}
+          ${nextActionBtn}
+        </div>
+      </div>
+      <div class="final-eq-summary">
+        <div><b>📌 Ecuación original:</b> ${formatPolyHTML(baseCoeffs)} = 0</div>
+        <div><b>🧩 Forma factorizada:</b> ${leadPrefix}${factorsStr} = 0</div>
+      </div>
+      <div class="final-sol-grid">${rootsHtml}</div>
+    </div>
+  `;
+
+  const btnGraph = $("btnOpenGraphModal");
+  if (btnGraph) {
+    btnGraph.onclick = () => openPolynomialGraphModal();
+  }
+
+  const btnNext = $("btnCelebrationNext");
+  if (btnNext) {
+    btnNext.onclick = () => {
+      if (currentTab === "reto") loadRetoExercise(retoState.level);
+      else $("btnRandomEx").click();
+    };
+  }
+
+  if (justCompleted) {
+    launchVictoryConfetti();
+    setTimeout(() => {
+      const card = $("celebrationSolutionsCard");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 140);
+  }
+}
+
+/* --- MODAL DE GRÁFICA CON INTERSECCIONES MARCADAS --- */
+function evalPolyNumeric(coeffs, x) {
+  let y = 0;
+  for (let i = 0; i < coeffs.length; i++) {
+    const c = parseFrac(coeffs[i]) || makeFrac(0, 1);
+    y = y * x + (c.num / c.den);
+  }
+  return y;
+}
+
+function drawPolynomialGraph() {
+  const canvas = $("polyGraphCanvas");
+  const wrap = canvas ? canvas.parentElement : null;
+  if (!canvas || !wrap) return;
+
+  const rect = wrap.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.max(300, rect.width);
+  const H = Math.max(220, rect.height);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark" ||
+    (!document.documentElement.getAttribute("data-theme") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const bgCol = isDark ? "#1e2442" : "#f8faff";
+  const gridCol = isDark ? "rgba(255,255,255,0.08)" : "rgba(27,37,64,0.08)";
+  const axisCol = isDark ? "rgba(240,244,255,0.55)" : "rgba(27,37,64,0.5)";
+  const textCol = isDark ? "#cbd5e1" : "#475569";
+
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, W, H);
+
+  const doneStages = stages.filter(s => s.status === "done");
+  const roots = doneStages.map((s, i) => ({
+    label: `x${i + 1}`,
+    frac: s.divisor,
+    val: s.divisor.num / s.divisor.den
+  }));
+
+  const rootVals = roots.map(r => r.val);
+  const minR = rootVals.length ? Math.min(...rootVals) : -3;
+  const maxR = rootVals.length ? Math.max(...rootVals) : 3;
+  const spanX = Math.max(4, (maxR - minR) * 1.45);
+  const centerX = (minR + maxR) / 2;
+  const xMin = Math.floor(centerX - spanX / 2 - 1);
+  const xMax = Math.ceil(centerX + spanX / 2 + 1);
+
+  let yMin = -2, yMax = 2;
+  const sampleStart = minR - 0.8;
+  const sampleEnd = maxR + 0.8;
+  for (let i = 0; i <= 160; i++) {
+    const sx = sampleStart + (sampleEnd - sampleStart) * (i / 160);
+    const sy = evalPolyNumeric(baseCoeffs, sx);
+    if (Number.isFinite(sy)) {
+      yMin = Math.min(yMin, sy);
+      yMax = Math.max(yMax, sy);
+    }
+  }
+  const padY = Math.max(2, (yMax - yMin) * 0.24);
+  yMin -= padY;
+  yMax += padY;
+
+  const toPxX = x => ((x - xMin) / (xMax - xMin)) * W;
+  const toPxY = y => H - ((y - yMin) / (yMax - yMin)) * H;
+
+  ctx.strokeStyle = gridCol;
+  ctx.lineWidth = 1;
+  const xStep = (xMax - xMin) > 14 ? 2 : 1;
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx += xStep) {
+    const px = toPxX(gx);
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+  }
+  const rawYStep = (yMax - yMin) / 6;
+  const yStep = Math.max(1, Math.pow(10, Math.floor(Math.log10(rawYStep || 1))));
+  for (let gy = Math.ceil(yMin / yStep) * yStep; gy <= yMax; gy += yStep) {
+    const py = toPxY(gy);
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+  }
+
+  const originX = toPxX(0);
+  const originY = toPxY(0);
+  ctx.strokeStyle = axisCol;
+  ctx.lineWidth = 2;
+  if (originY >= 0 && originY <= H) {
+    ctx.beginPath(); ctx.moveTo(0, originY); ctx.lineTo(W, originY); ctx.stroke();
+  }
+  if (originX >= 0 && originX <= W) {
+    ctx.beginPath(); ctx.moveTo(originX, 0); ctx.lineTo(originX, H); ctx.stroke();
+  }
+
+  ctx.fillStyle = textCol;
+  ctx.font = "bold 11px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx += xStep) {
+    if (gx === 0) continue;
+    const px = toPxX(gx);
+    const py = Math.min(H - 8, Math.max(14, originY + 15));
+    ctx.fillText(String(gx), px, py);
+  }
+
+  ctx.strokeStyle = "#6d4aff";
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  let started = false;
+  for (let px = 0; px <= W; px += 2) {
+    const x = xMin + (px / W) * (xMax - xMin);
+    const y = evalPolyNumeric(baseCoeffs, x);
+    const py = toPxY(y);
+    if (py >= -H && py <= H * 2) {
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    } else {
+      started = false;
+    }
+  }
+  ctx.stroke();
+
+  roots.forEach((r, idx) => {
+    const rx = toPxX(r.val);
+    const ry = originY;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 7, 0, Math.PI * 2);
+    ctx.fillStyle = "#ff4fa3";
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+
+    const tag = `${r.label} = ${fmtNum(r.frac)}`;
+    const offsetY = (idx % 2 === 0) ? -14 : 22;
+    ctx.font = "900 12px system-ui, sans-serif";
+    const tw = ctx.measureText(tag).width + 12;
+    ctx.fillStyle = "#059669";
+    ctx.beginPath();
+    ctx.roundRect(rx - tw / 2, ry + offsetY - 12, tw, 18, 6);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.fillText(tag, rx, ry + offsetY + 1);
+  });
+}
+
+function openPolynomialGraphModal() {
+  const modal = $("graphModalOverlay");
+  const doneStages = stages.filter(s => s.status === "done");
+  $("graphModalSubtitle").innerHTML = `Función: <b>P(x) = ${formatPolyHTML(baseCoeffs)}</b> · Los puntos rosas marcan los cruces con el eje X (y = 0).`;
+  $("graphRootsLegend").innerHTML = doneStages.map((s, i) => `
+    <span style="background:rgba(5,150,105,.12);border:1.5px solid var(--ok);color:var(--ok);border-radius:999px;padding:4px 10px;font-size:.82rem;font-weight:900">
+      📍 Intersección ${i + 1}: (${fmtRichNum(s.divisor)}, 0)
+    </span>
+  `).join("");
+  modal.classList.add("open");
+  requestAnimationFrame(drawPolynomialGraph);
+}
+
+function renderTutorContent() {
+  const g = getTutorGuidance();
+  let hintsHTML = `<div class="tutor-hint-box"><b>Pista 1:</b> ${g.p1}</div>`;
+  if (g.p2 && tutorHintLevel >= 2) {
+    hintsHTML += `<div class="tutor-hint-box"><b>Pista 2:</b> ${g.p2}</div>`;
+  }
+  if (g.p3 && tutorHintLevel >= 3) {
+    hintsHTML += `<div class="tutor-hint-box" style="border-left-color:var(--ok)"><b>Pista 3:</b> ${g.p3}</div>`;
+  }
+
+  const nextHintBtn = (g.p2 && tutorHintLevel < 3)
+    ? `<button class="btn pri" id="btnMoreHint">✨ Siguiente pista (${tutorHintLevel}/3)</button>`
+    : `<span style="font-size:.76rem;color:var(--mut);font-weight:800">Mostrando todas las pistas</span>`;
+
+  const giftBtn = g.canGift
+    ? `<button class="btn pink" id="btnGiftRoot" ${rootGiftUsed ? "disabled" : ""}>${g.giftLabel || "🎁 Regalar 1 raíz"}</button>`
+    : "";
+
+  $("tutorBody").innerHTML = `
+    <div style="font-weight:900;color:var(--ac);margin-bottom:4px">${g.title}</div>
+    ${hintsHTML}
+    <div class="tutor-actions">
+      ${nextHintBtn}
+      ${giftBtn}
+    </div>
+  `;
+
+  const btnMore = $("btnMoreHint");
+  if (btnMore) {
+    btnMore.onclick = () => {
+      tutorHintLevel = Math.min(3, tutorHintLevel + 1);
+      renderTutorContent();
+    };
+  }
+  const btnGift = $("btnGiftRoot");
+  if (btnGift && !rootGiftUsed) {
+    btnGift.onclick = () => giftOneRootSolution();
+  }
+}
+
+function registerStudentMistake() {
+  errorCounter++;
+  if (errorCounter >= 2) {
+    tutorOpen = true;
+    tutorHintLevel = Math.min(3, tutorHintLevel + 1);
+    renderTutorPanelVisibility();
+  }
+}
+
+function resetIdleTutorTimer() {
+  clearTimeout(idleTimer);
+  $("tutorFab").classList.remove("pulse-attention");
+  if (currentTab === "prev") return;
+  const st = currentStage();
+  if (!st || st.status === "done") return;
+  idleTimer = setTimeout(() => {
+    if (!tutorOpen) $("tutorFab").classList.add("pulse-attention");
+  }, 16000);
+}
+
+/* --- ACCIONES PASO A PASO DENTRO DE LA ETAPA ACTIVA --- */
+function selectDivisorForStage(rRaw) {
+  const st = currentStage();
+  if (!st || st.status !== "active" || st.phase !== "NEED_DIVISOR") return;
+  const r = parseFrac(rRaw);
+  if (!r) return;
+  st.divisor = r;
+  st.phase = "NEED_DROP_FIRST";
+  st.msg = `Paso 2: Baja el primer coeficiente (${fmtRichNum(st.coeffs[0])}) directo a la fila inferior del cociente.`;
+  errorCounter = 0;
+  tutorHintLevel = 1;
+  playTone("pop");
+  renderAll();
+}
+
+function dropFirstCoeffToBottom() {
+  const st = currentStage();
+  if (!st || st.status !== "active" || st.phase !== "NEED_DROP_FIRST") return;
+  st.bot[0] = st.coeffs[0];
+  st.activeCol = 1;
+  st.calcInput = "";
+  st.pendingProd = fMul(st.divisor, st.bot[0]);
+  if (currentTab === "demo") {
+    st.phase = "NEED_DRAG_PROD";
+    st.msg = `Paso 3 (Columna 2): Observa las flechas naranjas (${fmtRichNum(st.divisor)} × ${fmtRichNum(st.bot[0])} = ${fmtRichNum(st.pendingProd)}). Arrastra o toca la ficha para colocarla.`;
+  } else {
+    st.phase = "NEED_MULT_CALC";
+    st.msg = `Paso 3 (Columna 2): Calcula la multiplicación (${fmtRichNum(st.divisor)}) × (${fmtRichNum(st.bot[0])}) en fracción.`;
+  }
+  errorCounter = 0;
+  tutorHintLevel = 1;
+  playTone("pop");
+  renderAll();
+}
+
+function computeMultiplyInMachine(isDemoAuto = false) {
+  const st = currentStage();
+  if (!st || st.status !== "active" || st.phase !== "NEED_MULT_CALC") return;
+  const expected = fMul(st.divisor, st.bot[st.activeCol - 1]);
+
+  if (!isDemoAuto) {
+    const parsed = parseFrac(st.calcInput);
+    if (!parsed || !fEq(parsed, expected)) {
+      playTone("bad");
+      registerStudentMistake();
+      st.msg = `❌ Revisa la multiplicación (${fmtRichNum(st.divisor)}) × (${fmtRichNum(st.bot[st.activeCol - 1])}). Escribe el resultado en fracción (ej. 1/2 o −3).`;
+      renderAll();
+      return;
+    }
+  }
+
+  st.pendingProd = expected;
+  if (currentTab === "demo") {
+    st.phase = "NEED_DRAG_PROD";
+    st.msg = `¡Correcto! Ahora arrastra o toca la ficha ${fmtRichNum(expected)} hacia la columna ${st.activeCol + 1}.`;
+    errorCounter = 0;
+    tutorHintLevel = 1;
+    playTone("pop");
+    renderAll();
+  } else {
+    placeProductInGalera();
+  }
+}
+
+function placeProductInGalera() {
+  const st = currentStage();
+  if (!st || st.status !== "active" || (st.phase !== "NEED_DRAG_PROD" && st.phase !== "NEED_MULT_CALC")) return;
+  const col = st.activeCol;
+  st.mid[col] = st.pendingProd;
+  st.pendingProd = null;
+
+  if (currentTab === "demo") {
+    st.bot[col] = fAdd(st.coeffs[col], st.mid[col]);
+    playTone("pop");
+    advanceAfterColumnCompleted(st);
+  } else {
+    st.phase = "NEED_SUM_CALC";
+    st.sumInput = "";
+    st.msg = `Paso 4 (Columna ${col + 1}): Suma verticalmente ${fmtRichNum(st.coeffs[col])} + (${fmtRichNum(st.mid[col])}) y confirma.`;
+    errorCounter = 0;
+    tutorHintLevel = 1;
+    playTone("pop");
+    renderAll();
+  }
+}
+
+function submitStudentSum() {
+  const st = currentStage();
+  if (!st || st.status !== "active" || st.phase !== "NEED_SUM_CALC") return;
+  const col = st.activeCol;
+  const expectedSum = fAdd(st.coeffs[col], st.mid[col]);
+  const parsed = parseFrac(st.sumInput);
+
+  if (!parsed || !fEq(parsed, expectedSum)) {
+    playTone("bad");
+    registerStudentMistake();
+    st.msg = `❌ Suma incorrecta en columna ${col + 1}: calcula ${fmtRichNum(st.coeffs[col])} + (${fmtRichNum(st.mid[col])}) en fracción.`;
+    renderAll();
+    return;
+  }
+
+  st.bot[col] = expectedSum;
+  errorCounter = 0;
+  tutorHintLevel = 1;
+  playTone("pop");
+  advanceAfterColumnCompleted(st);
+}
+
+function advanceAfterColumnCompleted(st) {
+  const n = st.coeffs.length;
+  if (st.activeCol + 1 < n) {
+    st.activeCol += 1;
+    st.calcInput = "";
+    st.pendingProd = fMul(st.divisor, st.bot[st.activeCol - 1]);
+    if (currentTab === "demo") {
+      st.phase = "NEED_DRAG_PROD";
+      st.msg = `Siguiente columna (${st.activeCol + 1}): Observa las flechas naranjas (${fmtRichNum(st.divisor)} × ${fmtRichNum(st.bot[st.activeCol - 1])} = ${fmtRichNum(st.pendingProd)}) y coloca la ficha.`;
+    } else {
+      st.phase = "NEED_MULT_CALC";
+      st.msg = `Siguiente columna (${st.activeCol + 1}): Calcula (${fmtRichNum(st.divisor)}) × (${fmtRichNum(st.bot[st.activeCol - 1])}).`;
+    }
+    renderAll();
+    return;
+  }
+
+  // Última columna completada: evaluar residuo
+  const remainder = st.bot[n - 1];
+  if (fIsZero(remainder)) {
+    st.status = "done";
+    st.phase = "STAGE_DONE";
+    playTone("ok");
+    const quotientCoeffs = st.bot.slice(0, n - 1);
+    if (quotientCoeffs.length > 1) {
+      st.msg = `✅ ¡Residuo = 0! Se obtuvo factor ${formatLinearFactorHTML(st.divisor)} y un nuevo cociente de grado ${quotientCoeffs.length - 1}.`;
+      stages.push(createStage(quotientCoeffs));
+    } else {
+      st.msg = `🎉 ¡Factorización completada al 100%! Residuo = 0 y constante final = ${fmtRichNum(quotientCoeffs[0])}.`;
+      if (currentTab === "reto") {
+        retoState.solved += 1;
+        retoState.streak += 1;
+      }
+    }
+  } else {
+    st.status = "bad_remainder";
+    st.phase = "BAD_REMAINDER";
+    if (!st.badDivisors.some(d => fEq(d, st.divisor))) st.badDivisors.push(st.divisor);
+    if (!globalBadDivisors.some(d => fEq(d, st.divisor))) globalBadDivisors.push(st.divisor);
+    st.msg = `❌ El residuo fue ${fmtRichNum(remainder)} (distinto de 0). Por lo tanto, ${fmtRichNum(st.divisor)} NO es raíz exacta y queda descartado para todo el ejercicio.`;
+    playTone("bad");
+    registerStudentMistake();
+  }
+  renderAll();
+}
+
+function retryCurrentStage() {
+  const st = currentStage();
+  if (!st) return;
+  const badList = [...st.badDivisors];
+  const fresh = createStage(st.coeffs);
+  fresh.badDivisors = badList;
+  stages[stages.length - 1] = fresh;
+  errorCounter = 0;
+  tutorHintLevel = 1;
+  renderAll();
+}
+
+/* --- SISTEMA DE ARRASTRE UNIVERSAL (MOUSE + TOUCH) --- */
+function setupPointerDrag(el, labelHTML, getTargetEl, onDropSuccess, onClickFallback) {
+  if (!el) return;
+  let moved = false;
+  let startX = 0, startY = 0;
+  let ghost = null;
+
+  el.addEventListener("pointerdown", e => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    moved = false;
+    startX = e.clientX;
+    startY = e.clientY;
+    el.setPointerCapture(e.pointerId);
+
+    const onMove = ev => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved && Math.hypot(dx, dy) > 6) {
+        moved = true;
+        ghost = document.createElement("div");
+        ghost.className = "drag-ghost";
+        ghost.innerHTML = labelHTML;
+        document.body.appendChild(ghost);
+      }
+      if (ghost) {
+        ghost.style.left = `${ev.clientX}px`;
+        ghost.style.top = `${ev.clientY}px`;
+      }
+    };
+
+    const onUp = ev => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      if (ghost) { ghost.remove(); ghost = null; }
+
+      if (!moved) {
+        if (onClickFallback) onClickFallback();
+        return;
+      }
+      const target = getTargetEl();
+      if (target) {
+        const rect = target.getBoundingClientRect();
+        const pad = 22;
+        if (ev.clientX >= rect.left - pad && ev.clientX <= rect.right + pad &&
+            ev.clientY >= rect.top - pad && ev.clientY <= rect.bottom + pad) {
+          onDropSuccess();
+        }
+      }
+    };
+
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+  });
+}
+
+/* --- RENDERIZADO DE EDITOR Y PANELES --- */
+function renderPolyEditor() {
+  const deg = parseInt($("degSel").value, 10);
+  while (baseCoeffs.length < deg + 1) baseCoeffs.push(makeFrac(1, 1));
+  if (baseCoeffs.length > deg + 1) baseCoeffs = baseCoeffs.slice(0, deg + 1);
+
+  let html = `<span style="font-weight:900;color:var(--ac);margin-right:4px">P(x) =</span>`;
+  for (let i = 0; i <= deg; i++) {
+    const p = deg - i;
+    const varLabel = p === 0 ? "" : (p === 1 ? "x" : `x<sup>${p}</sup>`);
+    html += `<span class="term-box">
+      ${i > 0 ? '<span style="color:var(--mut)">+</span>' : ""}
+      <input type="text" inputmode="text" class="coeff-inp" data-cidx="${i}" value="${fmtInputStr(baseCoeffs[i])}" aria-label="Coeficiente ${p}" />
+      <span>${varLabel}</span>
+    </span>`;
+  }
+  $("polyEditor").innerHTML = html;
+}
+
+function readEditorCoeffs() {
+  const inputs = [...document.querySelectorAll(".coeff-inp")];
+  const arr = inputs.map(inp => parseFrac(inp.value) || makeFrac(0, 1));
+  if (fIsZero(arr[0])) arr[0] = makeFrac(1, 1);
+  return arr;
+}
+
+function renderFactorSummary() {
+  const doneStages = stages.filter(s => s.status === "done");
+  const last = currentStage();
+  let html = `P(x) = `;
+  if (!doneStages.length) {
+    html += formatPolyHTML(baseCoeffs);
+  } else {
+    const factors = doneStages.map(s => formatLinearFactorHTML(s.divisor)).join("");
+    if (isEquationCompletelySolved()) {
+      const lead = last.bot[0];
+      const leadPrefix = fIsOne(lead) ? "" : (fIsNegOne(lead) ? "−" : fmtRichNum(lead));
+      html += `${leadPrefix}${factors}`;
+    } else if (last) {
+      html += `${factors}(${formatPolyHTML(last.coeffs)})`;
+    }
+  }
+  $("factorSummaryBox").innerHTML = html;
+}
+
+function buildGaleraHTML(st, idx, isCurrent) {
+  const n = st.coeffs.length;
+  const colsTemplate = `66px 8px repeat(${n}, minmax(54px, 62px))`;
+  const cells = [];
+
+  // Fila 1: encabezados de potencias
+  cells.push(`<div class="g-hdr" style="grid-column:1;grid-row:1">Divisor r</div>`);
+  cells.push(`<div class="g-vbar" style="grid-column:2;grid-row:1 / 6"></div>`);
+  st.coeffs.forEach((_, c) => {
+    const p = st.degree - c;
+    const lbl = p === 0 ? "T. Ind." : (p === 1 ? "x" : `x<sup>${p}</sup>`);
+    cells.push(`<div class="g-hdr" style="grid-column:${c + 3};grid-row:1">${lbl}</div>`);
+  });
+
+  // Fila 2: coeficientes superiores
+  st.coeffs.forEach((val, c) => {
+    const canDropFirst = isCurrent && st.status === "active" && st.phase === "NEED_DROP_FIRST" && c === 0;
+    const isDemoSumTop = isCurrent && currentTab === "demo" && st.status === "active" && st.phase === "NEED_SUM_CALC" && st.activeCol === c;
+    cells.push(`<div class="g-cell g-top ${canDropFirst ? "draggable-src" : ""} ${isDemoSumTop ? "g-sum-highlight" : ""}" id="topCell_${idx}_${c}" style="grid-column:${c + 3};grid-row:2" ${canDropFirst ? `data-drag-first="${idx}"` : ""}>${fmtRichNum(val)}</div>`);
+  });
+
+  // Fila 3: divisor r + casillas de productos intermedios
+  const canDropDiv = isCurrent && st.status === "active" && st.phase === "NEED_DIVISOR";
+  const isDemoMultDiv = isCurrent && currentTab === "demo" && st.status === "active" && (st.phase === "NEED_DRAG_PROD" || st.phase === "NEED_MULT_CALC");
+  cells.push(`<div class="g-cell g-divisor ${st.divisor !== null ? "filled" : ""} ${canDropDiv ? "drop-target" : ""} ${isDemoMultDiv ? "g-src-highlight" : ""}" style="grid-column:1;grid-row:3" id="divSlot_${idx}" data-drop-div="${idx}">
+    ${st.divisor !== null ? fmtRichNum(st.divisor) : "r"}
+  </div>`);
+
+  st.mid.forEach((val, c) => {
+    if (c === 0) {
+      cells.push(`<div style="grid-column:3;grid-row:3;text-align:center;font-weight:900;color:var(--mut);font-size:.9rem">↓</div>`);
+    } else {
+      const isTarget = isCurrent && st.status === "active" && st.phase === "NEED_DRAG_PROD" && st.activeCol === c;
+      cells.push(`<div class="g-cell g-mid ${val !== null ? "filled" : ""} ${isTarget ? "drop-target" : ""}" style="grid-column:${c + 3};grid-row:3" id="midCell_${idx}_${c}" ${isTarget ? `data-drop-mid="${idx}"` : ""}>
+        ${val !== null ? fmtRichNum(val) : ""}
+      </div>`);
+    }
+  });
+
+  // Fila 4: línea horizontal tipo pizarrón
+  cells.push(`<div class="g-hbar" style="grid-row:4"></div>`);
+
+  // Fila 5: cociente inferior y residuo separado
+  cells.push(`<div class="g-hdr" style="grid-column:1;grid-row:5">Cociente</div>`);
+  st.bot.forEach((val, c) => {
+    const isRem = c === n - 1;
+    const isDropFirstTarget = isCurrent && st.status === "active" && st.phase === "NEED_DROP_FIRST" && c === 0;
+    const isDemoMultBot = isCurrent && currentTab === "demo" && st.status === "active" && (st.phase === "NEED_DRAG_PROD" || st.phase === "NEED_MULT_CALC") && c === st.activeCol - 1;
+    let extraCls = isRem ? "remainder-box g-rem-sep" : "";
+    if (val !== null) {
+      if (isRem) extraCls += fIsZero(val) ? " remainder-zero" : " remainder-nonzero";
+      else extraCls += " filled";
+    } else if (isDropFirstTarget) {
+      extraCls += " drop-target";
+    }
+    if (isDemoMultBot) extraCls += " g-src-highlight";
+    const content = val !== null ? fmtRichNum(val) : (isRem ? "Res." : "");
+    cells.push(`<div class="g-cell g-bot ${extraCls}" id="botCell_${idx}_${c}" style="grid-column:${c + 3};grid-row:5" ${isDropFirstTarget ? `data-drop-first="${idx}"` : ""}>
+      ${content}
+    </div>`);
+  });
+
+  const svgOverlay = isCurrent && currentTab === "demo" ? `<svg class="galera-arrows-svg" id="galeraArrows_${idx}"></svg>` : "";
+  return `<div class="galera-scroll"><div class="galera-wrap-rel" id="galeraWrap_${idx}"><div class="galera-grid" style="grid-template-columns:${colsTemplate}">${cells.join("")}</div>${svgOverlay}</div></div>`;
+}
+
+function renderStages() {
+  const container = $("stagesContainer");
+  container.innerHTML = stages.map((st, idx) => {
+    const isCurrent = idx === stages.length - 1;
+    const cardCls = st.status === "done" ? "done-stage" : (isCurrent ? "active-stage" : "");
+    const pillCls = st.status === "done" ? "ok" : (st.status === "bad_remainder" ? "bad" : "");
+    const pillTxt = st.status === "done"
+      ? `✔ Factor ${formatLinearFactorHTML(st.divisor)}`
+      : (st.status === "bad_remainder" ? "✖ Residuo ≠ 0" : `Etapa ${idx + 1} en curso`);
+
+    let actionHTML = "";
+    if (isCurrent && st.status === "active") {
+      if (st.phase === "NEED_DIVISOR") {
+        const allCands = getRationalCandidates(st.coeffs);
+        const activeCands = allCands.filter(c => !globalBadDivisors.some(b => fEq(b, c)));
+        const hiddenCount = allCands.length - activeCands.length;
+        const chips = activeCands.map((c, cIdx) => {
+          return `<div class="drag-chip" data-div-cand="${cIdx}" title="Arrastra o toca ${fmtNum(c)}">${fmtRichNum(c)}</div>`;
+        }).join("");
+        const discardedInfo = hiddenCount > 0
+          ? `<span style="font-size:.74rem;color:var(--ok)">✔ ${hiddenCount} descartado${hiddenCount > 1 ? "s" : ""} previamente oculto${hiddenCount > 1 ? "s" : ""}</span>`
+          : `<span style="font-size:.74rem;color:var(--mut)">Todas las fracciones posibles</span>`;
+        actionHTML = `
+          <div class="stage-divisors-dock">
+            <div class="dock-header">
+              <span>🎯 Paso 1 · Arrastra o toca un candidato a divisor r (±p/q):</span>
+              ${discardedInfo}
+            </div>
+            <div class="dock-chips">${chips}</div>
+          </div>`;
+      } else if (st.phase === "NEED_MULT_CALC") {
+        const rVal = st.divisor;
+        const bVal = st.bot[st.activeCol - 1];
+        if (currentTab === "demo") {
+          actionHTML = `
+            <div class="action-dock">
+              <div class="calc-formula">
+                <span>⚙️ Multiplicar:</span>
+                <span class="num-pill pink">${fmtRichNum(rVal)}</span>
+                <span>×</span>
+                <span class="num-pill green">${fmtRichNum(bVal)}</span>
+                <span>=</span>
+              </div>
+              <button class="btn pink" id="btnAutoMult_${idx}">▶ Calcular producto</button>
+            </div>`;
+        } else {
+          actionHTML = `
+            <div class="action-dock">
+              <div class="calc-formula">
+                <span>🧮 Multiplica (en fracción):</span>
+                <span class="num-pill pink">${fmtRichNum(rVal)}</span>
+                <span>×</span>
+                <span class="num-pill green">${fmtRichNum(bVal)}</span>
+                <span>=</span>
+                <div class="stepper-box">
+                  <button type="button" class="step-adj-btn" id="btnMultDec_${idx}" title="Restar 1">−</button>
+                  <input type="text" class="calc-ans-inp" id="multAnsInp_${idx}" value="${st.calcInput}" placeholder="ej. 1/2" />
+                  <button type="button" class="step-adj-btn" id="btnMultInc_${idx}" title="Sumar 1">+</button>
+                </div>
+              </div>
+              <button class="btn pink" id="btnCheckMult_${idx}">✔ Comprobar producto</button>
+            </div>`;
+        }
+      } else if (st.phase === "NEED_DRAG_PROD") {
+        const rVal = st.divisor;
+        const bVal = st.bot[st.activeCol - 1];
+        const demoOpPrefix = currentTab === "demo"
+          ? `<span>⚙️</span><span class="num-pill pink">${fmtRichNum(rVal)}</span><span>×</span><span class="num-pill green">${fmtRichNum(bVal)}</span><span>=</span>`
+          : `<span>📦 Producto listo:</span>`;
+        actionHTML = `
+          <div class="action-dock">
+            <div class="calc-formula">
+              ${demoOpPrefix}
+              <div class="drag-chip prod-chip" id="prodChip_${idx}">${fmtRichNum(st.pendingProd)}</div>
+              <span style="font-size:.82rem;color:var(--mut)">Arrástralo o tócalo para colocarlo en la galera</span>
+            </div>
+            <button class="btn pri" id="btnPlaceProd_${idx}">⬇ Colocar en columna ${st.activeCol + 1}</button>
+          </div>`;
+      } else if (st.phase === "NEED_SUM_CALC") {
+        const topV = st.coeffs[st.activeCol];
+        const midV = st.mid[st.activeCol];
+        actionHTML = `
+          <div class="action-dock sum-dock">
+            <div class="calc-formula">
+              <span>➕ Suma vertical (Columna ${st.activeCol + 1}):</span>
+              <span class="num-pill">${fmtRichNum(topV)}</span>
+              <span>+</span>
+              <span class="num-pill pink">${fmtRichNum(midV)}</span>
+              <span>=</span>
+              <div class="stepper-box green-box">
+                <button type="button" class="step-adj-btn" id="btnSumDec_${idx}" title="Restar 1">−</button>
+                <input type="text" class="calc-ans-inp" id="sumAnsInp_${idx}" value="${st.sumInput}" placeholder="ej. −1/3" />
+                <button type="button" class="step-adj-btn" id="btnSumInc_${idx}" title="Sumar 1">+</button>
+              </div>
+            </div>
+            <button class="btn ok" id="btnCheckSum_${idx}">✔ Confirmar suma</button>
+          </div>`;
+      }
+    } else if (isCurrent && st.status === "bad_remainder") {
+      actionHTML = `
+        <div class="action-dock" style="border-color:var(--bad)">
+          <span style="font-weight:800;font-size:.83rem;color:var(--bad)">Este divisor no dejó residuo 0. Intenta con otra fracción candidata.</span>
+          <button class="btn pink" id="btnRetryStage_${idx}">↺ Probar otro divisor</button>
+        </div>`;
+    }
+
+    const bannerCls = st.status === "done" ? "ok" : (st.status === "bad_remainder" ? "bad" : "");
+    return `
+      <article class="stage-card ${cardCls}">
+        <div class="stage-hdr">
+          <div class="stage-title">
+            <span>Etapa ${idx + 1} · Grado ${st.degree}:</span>
+            <span>${formatPolyHTML(st.coeffs)}</span>
+          </div>
+          <span class="step-pill ${pillCls}">${pillTxt}</span>
+        </div>
+        ${buildGaleraHTML(st, idx, isCurrent)}
+        ${actionHTML}
+        <div class="status-banner ${bannerCls}">${st.msg}</div>
+      </article>
+    `;
+  }).join("");
+
+  bindActiveStageEvents();
+}
+
+function adjustFractionTextInput(inpEl, delta) {
+  if (!inpEl) return;
+  const cur = parseFrac(inpEl.value) || makeFrac(0, 1);
+  const next = fAdd(cur, makeFrac(delta, 1));
+  inpEl.value = fmtInputStr(next);
+  inpEl.dispatchEvent(new Event("input"));
+}
+
+function bindActiveStageEvents() {
+  const idx = stages.length - 1;
+  const st = currentStage();
+  if (!st) return;
+
+  // Candidatos a divisor r (filtrando los ya descartados en etapas previas)
+  if (st.status === "active" && st.phase === "NEED_DIVISOR") {
+    const activeCands = getRationalCandidates(st.coeffs).filter(c => !globalBadDivisors.some(b => fEq(b, c)));
+    document.querySelectorAll("[data-div-cand]").forEach(el => {
+      const cIdx = parseInt(el.dataset.divCand, 10);
+      const candVal = activeCands[cIdx];
+      setupPointerDrag(
+        el,
+        fmtRichNum(candVal),
+        () => $(`divSlot_${idx}`),
+        () => selectDivisorForStage(candVal),
+        () => selectDivisorForStage(candVal)
+      );
+    });
+  }
+
+  // Bajar primer coeficiente
+  const firstSrc = document.querySelector(`[data-drag-first="${idx}"]`);
+  if (firstSrc) {
+    setupPointerDrag(
+      firstSrc,
+      fmtRichNum(st.coeffs[0]),
+      () => $(`botCell_${idx}_0`),
+      () => dropFirstCoeffToBottom(),
+      () => dropFirstCoeffToBottom()
+    );
+  }
+  const firstDest = document.querySelector(`[data-drop-first="${idx}"]`);
+  if (firstDest) firstDest.onclick = () => dropFirstCoeffToBottom();
+
+  // Máquina multiplicadora
+  const btnAutoMult = $(`btnAutoMult_${idx}`);
+  if (btnAutoMult) btnAutoMult.onclick = () => computeMultiplyInMachine(true);
+
+  const multInp = $(`multAnsInp_${idx}`);
+  if (multInp) {
+    multInp.oninput = () => { st.calcInput = multInp.value; };
+    multInp.onkeydown = e => { if (e.key === "Enter") computeMultiplyInMachine(false); };
+    const bDec = $(`btnMultDec_${idx}`);
+    const bInc = $(`btnMultInc_${idx}`);
+    if (bDec) bDec.onclick = () => adjustFractionTextInput(multInp, -1);
+    if (bInc) bInc.onclick = () => adjustFractionTextInput(multInp, 1);
+  }
+  const btnCheckMult = $(`btnCheckMult_${idx}`);
+  if (btnCheckMult) btnCheckMult.onclick = () => computeMultiplyInMachine(false);
+
+  // Arrastrar ficha generada de producto
+  const prodChip = $(`prodChip_${idx}`);
+  if (prodChip) {
+    setupPointerDrag(
+      prodChip,
+      fmtRichNum(st.pendingProd),
+      () => $(`midCell_${idx}_${st.activeCol}`),
+      () => placeProductInGalera(),
+      () => placeProductInGalera()
+    );
+  }
+  const btnPlaceProd = $(`btnPlaceProd_${idx}`);
+  if (btnPlaceProd) btnPlaceProd.onclick = () => placeProductInGalera();
+  const midTarget = document.querySelector(`[data-drop-mid="${idx}"]`);
+  if (midTarget) midTarget.onclick = () => placeProductInGalera();
+
+  // Verificar suma vertical ingresada
+  const sumInp = $(`sumAnsInp_${idx}`);
+  if (sumInp) {
+    sumInp.oninput = () => { st.sumInput = sumInp.value; };
+    sumInp.onkeydown = e => { if (e.key === "Enter") submitStudentSum(); };
+    const sDec = $(`btnSumDec_${idx}`);
+    const sInc = $(`btnSumInc_${idx}`);
+    if (sDec) sDec.onclick = () => adjustFractionTextInput(sumInp, -1);
+    if (sInc) sInc.onclick = () => adjustFractionTextInput(sumInp, 1);
+  }
+  const btnCheckSum = $(`btnCheckSum_${idx}`);
+  if (btnCheckSum) btnCheckSum.onclick = () => submitStudentSum();
+
+  // Reintentar etapa con residuo != 0
+  const btnRetry = $(`btnRetryStage_${idx}`);
+  if (btnRetry) btnRetry.onclick = () => retryCurrentStage();
+}
+
+/* --- FLECHAS ANIMADAS EN SVG PARA DEMOSTRACIÓN GUIADA --- */
+function drawDemoGuidanceArrows() {
+  if (currentTab !== "demo" || !stages.length) return;
+  const idx = stages.length - 1;
+  const st = stages[idx];
+  const svg = $(`galeraArrows_${idx}`);
+  const wrap = $(`galeraWrap_${idx}`);
+  if (!svg || !wrap || !st || st.status !== "active") return;
+
+  const wRect = wrap.getBoundingClientRect();
+  if (!wRect.width || !wRect.height) return;
+  svg.setAttribute("viewBox", `0 0 ${wRect.width} ${wRect.height}`);
+
+  const relBox = el => {
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return {
+      cx: r.left - wRect.left + r.width / 2,
+      cy: r.top - wRect.top + r.height / 2,
+      top: r.top - wRect.top,
+      bot: r.bottom - wRect.top,
+      left: r.left - wRect.left,
+      right: r.right - wRect.left
+    };
+  };
+
+  let defs = `<defs>
+    <marker id="arrOrange_${idx}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="#f97316"/>
+    </marker>
+    <marker id="arrGreen_${idx}" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,1 L7,4 L0,7 Z" fill="#059669"/>
+    </marker>
+  </defs>`;
+  let paths = "";
+
+  if (st.phase === "NEED_DROP_FIRST") {
+    const top0 = relBox($(`topCell_${idx}_0`));
+    const bot0 = relBox($(`botCell_${idx}_0`));
+    if (top0 && bot0) {
+      paths += `<line class="arrow-draw" x1="${top0.cx}" y1="${top0.bot + 2}" x2="${bot0.cx}" y2="${bot0.top - 5}" stroke="#059669" stroke-width="2.8" marker-end="url(#arrGreen_${idx})"/>`;
+    }
+  } else if (st.phase === "NEED_MULT_CALC" || st.phase === "NEED_DRAG_PROD") {
+    const divBox = relBox($(`divSlot_${idx}`));
+    const prevBot = relBox($(`botCell_${idx}_${st.activeCol - 1}`));
+    const midDest = relBox($(`midCell_${idx}_${st.activeCol}`));
+
+    if (divBox && prevBot && midDest) {
+      const sx1 = divBox.cx;
+      const sy1 = divBox.bot + 3;
+      const sx2 = prevBot.left - 3;
+      const sy2 = prevBot.cy + 8;
+      const ctrlX = (sx1 + sx2) / 2 - 6;
+      const ctrlY = Math.max(sy1, sy2) + 22;
+
+      paths += `<path class="arrow-draw" d="M ${sx1} ${sy1} Q ${ctrlX} ${ctrlY} ${sx2} ${sy2}" fill="none" stroke="#f97316" stroke-width="2.8" stroke-dasharray="4 3" marker-end="url(#arrOrange_${idx})"/>`;
+
+      const lblX = ctrlX;
+      const lblY = ctrlY - 3;
+      paths += `<circle cx="${lblX}" cy="${lblY}" r="10.5" fill="#f97316" stroke="#fff" stroke-width="1.5"/>`;
+      paths += `<text x="${lblX}" y="${lblY + 3.8}" font-size="12" font-weight="900" text-anchor="middle" fill="#fff">×</text>`;
+
+      const dx1 = prevBot.right - 3;
+      const dy1 = prevBot.top + 3;
+      const dx2 = midDest.left + 2;
+      const dy2 = midDest.bot - 3;
+      paths += `<line class="arrow-draw" x1="${dx1}" y1="${dy1}" x2="${dx2}" y2="${dy2}" stroke="#f97316" stroke-width="3.2" marker-end="url(#arrOrange_${idx})"/>`;
+    }
+  }
+
+  svg.innerHTML = defs + paths;
+}
+
+/* --- VISTA CONOCIMIENTOS PREVIOS --- */
+function formatSubstitutedStepHTML(coeffs, r) {
+  const deg = coeffs.length - 1;
+  const fr = parseFrac(r) || makeFrac(0, 1);
+  const rTxt = `(${fmtRichNum(fr)})`;
+  const parts = [];
+  coeffs.forEach((rawC, idx) => {
+    const c = parseFrac(rawC) || makeFrac(0, 1);
+    if (fIsZero(c)) return;
+    const p = deg - idx;
+    const sign = c.num < 0 ? " − " : (parts.length ? " + " : "");
+    const absC = makeFrac(Math.abs(c.num), c.den);
+    const coeffTxt = (p === 0 || !fIsOne(absC)) ? fmtRichNum(absC) : "";
+    const varTxt = p === 0 ? "" : (p === 1 ? rTxt : `${rTxt}<sup>${p}</sup>`);
+    parts.push(`${sign}${coeffTxt}${varTxt}`);
+  });
+  return parts.join("") || "0";
+}
+
+function renderPrevView() {
+  const sample = PREV_SAMPLES[prevSampleIdx];
+  $("prevExamplesBar").innerHTML = PREV_SAMPLES.map((s, i) => `
+    <button class="btn ${i === prevSampleIdx ? "pri" : ""}" data-prev-sample="${i}">${s.label}</button>
+  `).join("");
+
+  document.querySelectorAll("[data-prev-sample]").forEach(b => {
+    b.onclick = () => {
+      prevSampleIdx = parseInt(b.dataset.prevSample, 10);
+      $("prevEvalResult").innerHTML = "👆 Toca cualquier candidato de arriba para ver cómo se sustituye la <b>x</b> paso a paso.";
+      renderPrevView();
+    };
+  });
+
+  const fracCoeffs = sample.coeffs.map(n => makeFrac(n, 1));
+  const cands = getRationalCandidates(fracCoeffs);
+  const firstCoeff = Math.abs(sample.coeffs[0]);
+  const lastCoeff = Math.abs(sample.coeffs[sample.coeffs.length - 1]);
+  const firstDivs = getIntDivisors(firstCoeff);
+  const lastDivs = getIntDivisors(lastCoeff);
+
+  $("prevDivisorsDetail").innerHTML = `
+    <div style="font-size:.92rem;margin-bottom:6px"><b>Polinomio:</b> P(x) = ${formatPolyHTML(fracCoeffs)}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+      <span style="background:rgba(5,150,105,.12);border:1.5px solid var(--ok);border-radius:8px;padding:3px 8px;font-size:.8rem">
+        🟢 <b>Último número (${lastCoeff}):</b> se divide entre ±{${lastDivs.join(", ")}}
+      </span>
+      <span style="background:rgba(245,158,11,.14);border:1.5px solid #f59e0b;border-radius:8px;padding:3px 8px;font-size:.8rem">
+        🟠 <b>Primer número (${firstCoeff}):</b> se divide entre ±{${firstDivs.join(", ")}}
+      </span>
+    </div>
+    <div style="color:var(--ac);font-size:.84rem">
+      <b>Candidatos (Último ÷ Primer):</b> ${cands.map(fmtRichNum).join(", ")}
+    </div>
+  `;
+
+  $("prevTestChips").innerHTML = cands.map((c, idx) => `
+    <button class="btn" data-prev-test="${idx}">Probar x = ${fmtRichNum(c)}</button>
+  `).join("");
+
+  document.querySelectorAll("[data-prev-test]").forEach(btn => {
+    btn.onclick = () => {
+      const cand = cands[parseInt(btn.dataset.prevTest, 10)];
+      const res = evalPolyExact(fracCoeffs, cand);
+      const isRoot = fIsZero(res);
+      playTone(isRoot ? "ok" : "pop");
+      $("prevEvalResult").innerHTML = `
+        <div style="font-size:.82rem;color:var(--mut);margin-bottom:4px">Sustituimos <b>x = ${fmtRichNum(cand)}</b> en el polinomio:</div>
+        <div style="background:var(--st);padding:6px 9px;border-radius:8px;margin-bottom:6px;font-size:.86rem">
+          P(${fmtRichNum(cand)}) = ${formatSubstitutedStepHTML(fracCoeffs, cand)} = <b style="font-size:1rem;color:${isRoot ? "var(--ok)" : "var(--bad)"}">${fmtRichNum(res)}</b>
+        </div>
+        ${isRoot
+          ? `<span style="color:var(--ok)">✅ ¡Dio <b>0</b>! Entonces <b>${fmtRichNum(cand)}</b> sí sirve como divisor en Ruffini y forma el factor <b>${formatLinearFactorHTML(cand)}</b>.</span>`
+          : `<span style="color:var(--bad)">❌ No dio 0 (dio ${fmtRichNum(res)}), así que este número no divide exacto. Prueba otro.</span>`}
+      `;
+    };
+  });
+}
+
+/* --- MODO RETO --- */
+function loadRetoExercise(lvlId) {
+  const lvl = RETO_LEVELS.find(l => l.id === lvlId) || RETO_LEVELS[0];
+  retoState.level = lvl.id;
+  const poly = lvl.pool[retoState.poolIdx % lvl.pool.length];
+  retoState.poolIdx += 1;
+  initDivisionProcess(poly);
+}
+
+function renderRetoBanner() {
+  const box = $("retoBannerContainer");
+  if (currentTab !== "reto") {
+    box.innerHTML = "";
+    return;
+  }
+  const lvlBtns = RETO_LEVELS.map(l => `
+    <button class="lvl-btn ${retoState.level === l.id ? "active" : ""}" data-reto-lvl="${l.id}">${l.name}</button>
+  `).join("");
+  box.innerHTML = `
+    <div class="reto-banner">
+      <div class="reto-top">
+        <div>
+          <strong style="color:var(--ac);font-size:.95rem">🏆 Modo Reto · Factoriza el polinomio completo</strong>
+          <div style="font-size:.8rem;color:var(--mut)">Resueltos: <b>${retoState.solved}</b> · Racha: <b>${retoState.streak} 🔥</b></div>
+        </div>
+        <div class="lvl-btns">
+          ${lvlBtns}
+          <button class="btn pink" id="btnNextReto">⏭ Nuevo reto</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll("[data-reto-lvl]").forEach(b => {
+    b.onclick = () => loadRetoExercise(parseInt(b.dataset.retoLvl, 10));
+  });
+  const btnNext = $("btnNextReto");
+  if (btnNext) btnNext.onclick = () => loadRetoExercise(retoState.level);
+}
+
+/* --- RENDERIZADO GLOBAL --- */
+function renderAll() {
+  const isPrev = currentTab === "prev";
+  $("topCtrlCard").style.display = (isPrev || currentTab === "reto") ? "none" : "block";
+  $("prevView").style.display = isPrev ? "block" : "none";
+  $("mainWorkGrid").style.display = isPrev ? "none" : "block";
+
+  if (isPrev) {
+    renderPrevView();
+  } else {
+    renderRetoBanner();
+    renderFactorSummary();
+    renderStages();
+    renderFinalSolutionsBox(isEquationCompletelySolved());
+    requestAnimationFrame(drawDemoGuidanceArrows);
+  }
+  resetIdleTutorTimer();
+  if (tutorOpen) renderTutorContent();
+}
+
+/* --- EVENTOS GLOBALES --- */
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentTab = btn.dataset.tab;
+    if (currentTab === "reto") {
+      loadRetoExercise(retoState.level);
+    } else {
+      initDivisionProcess(baseCoeffs);
+    }
+  };
+});
+
+$("degSel").onchange = () => {
+  const deg = parseInt($("degSel").value, 10);
+  const presets = PRESETS_BY_DEGREE[deg] || PRESETS_BY_DEGREE[3];
+  prevExIdx = 0;
+  baseCoeffs = presets[0].map(n => makeFrac(n, 1));
+  renderPolyEditor();
+  initDivisionProcess(baseCoeffs);
+};
+
+$("btnRandomEx").onclick = () => {
+  const deg = parseInt($("degSel").value, 10);
+  const presets = PRESETS_BY_DEGREE[deg] || PRESETS_BY_DEGREE[3];
+  let idx = Math.floor(Math.random() * presets.length);
+  if (presets.length > 1 && idx === prevExIdx) idx = (idx + 1) % presets.length;
+  prevExIdx = idx;
+  baseCoeffs = presets[idx].map(n => makeFrac(n, 1));
+  renderPolyEditor();
+  initDivisionProcess(baseCoeffs);
+};
+
+$("btnApplyPoly").onclick = () => {
+  const coeffs = readEditorCoeffs();
+  initDivisionProcess(coeffs);
+};
+
+$("btnResetAll").onclick = () => {
+  initDivisionProcess(baseCoeffs);
+};
+
+$("btnSound").onclick = () => {
+  soundOn = !soundOn;
+  $("btnSound").textContent = soundOn ? "🔊 Sonido" : "🔇 Silencio";
+};
+
+$("btnTheme").onclick = () => {
+  if (themeMode === "auto") themeMode = "dark";
+  else if (themeMode === "dark") themeMode = "light";
+  else themeMode = "auto";
+  if (themeMode === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", themeMode);
+};
+
+$("tutorFab").onclick = () => {
+  tutorOpen = !tutorOpen;
+  renderTutorPanelVisibility();
+};
+
+$("btnCloseTutor").onclick = () => {
+  tutorOpen = false;
+  renderTutorPanelVisibility();
+};
+
+$("btnCloseGraphModal").onclick = () => {
+  $("graphModalOverlay").classList.remove("open");
+};
+
+$("graphModalOverlay").onclick = e => {
+  if (e.target === $("graphModalOverlay")) $("graphModalOverlay").classList.remove("open");
+};
+
+window.addEventListener("resize", () => {
+  requestAnimationFrame(drawDemoGuidanceArrows);
+  if ($("graphModalOverlay").classList.contains("open")) requestAnimationFrame(drawPolynomialGraph);
+});
+
+/* Inicialización al cargar */
+renderPolyEditor();
+initDivisionProcess(baseCoeffs);
+</script>
+</body>
+</html>
